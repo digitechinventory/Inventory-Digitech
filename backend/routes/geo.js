@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { supabase } from '../services/supabase.js';
+import { requireAuth } from '../middleware/auth.js';
 import { validateCoordinatesAgainstSites } from '../services/geofence.js';
 import { sendSuccess } from '../middleware/responseHandler.js';
 import { AppError } from '../middleware/errorHandler.js';
@@ -7,8 +8,8 @@ import { AppError } from '../middleware/errorHandler.js';
 const router = Router();
 const FALLBACK_SITES = [];
 
-// GET /api/geo/sites â€” List all registered sites
-router.get('/sites', async (req, res, next) => {
+// GET /api/geo/sites — List all registered sites (authenticated)
+router.get('/sites', requireAuth, async (req, res, next) => {
   try {
     const { data, error } = await supabase.from('sites').select('*').order('name');
     const sites = (!error && data && data.length > 0) ? data : FALLBACK_SITES;
@@ -18,8 +19,8 @@ router.get('/sites', async (req, res, next) => {
   }
 });
 
-// POST /api/geo/validate â€” Validate coordinates using Haversine
-router.post('/validate', async (req, res, next) => {
+// POST /api/geo/validate — Validate coordinates using Haversine (authenticated)
+router.post('/validate', requireAuth, async (req, res, next) => {
   try {
     const { latitude, longitude } = req.body;
     

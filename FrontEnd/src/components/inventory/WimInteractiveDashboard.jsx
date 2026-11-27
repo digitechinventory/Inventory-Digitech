@@ -322,7 +322,7 @@ export default function WimInteractiveDashboard({ onOpenDocuments, onOpenMos }) 
   const laneData = useMemo(() => {
     const ln = summary?.by_lane || {};
     const rows = [
-      { name: 'Gudang / Office VGT', value: Number(ln['Gudang / Site Office'] || ln['Gudang Buffer'] || ln['Gudang'] || 0), color: '#f59e0b' },
+      { name: 'Gudang / Site Office', value: Number(ln['Gudang / Site Office'] || ln['Gudang Buffer'] || ln['Gudang'] || 0), color: '#f59e0b' },
       { name: 'Lane 3 (KM-14)', value: Number(ln['Lane 3'] || 0), color: '#3b82f6' },
       { name: 'Lane 1 (KM-14)', value: Number(ln['Lane 1'] || 0), color: '#10b981' },
       { name: 'Office HO / Lainnya', value: Number(ln['Office HO / Lainnya'] || 0), color: '#64748b' }

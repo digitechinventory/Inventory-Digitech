@@ -1,18 +1,40 @@
 ﻿import express from 'express';
 import net from 'net';
+import { requireAuth } from '../middleware/auth.js';
+import { adminOnly } from '../middleware/rbac.js';
 import { sendSuccess, sendError } from '../middleware/responseHandler.js';
 
 const router = express.Router();
+
+const isAllowedPrinterHost = (ip) => {
+  if (typeof ip !== 'string') return false;
+  const trimmed = ip.trim();
+  const match = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(trimmed);
+  if (!match) return false;
+  const octets = match.slice(1).map(Number);
+  if (octets.some((o) => o < 0 || o > 255)) return false;
+  const [a, b] = octets;
+  return (
+    trimmed === '127.0.0.1' ||
+    a === 10 ||
+    (a === 192 && b === 168) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 100 && b >= 64 && b <= 127)
+  );
+};
 
 /**
  * Test TCP ping to network thermal printer
  * Standard port for thermal label printers is 9100 (RAW) or custom HTTP port
  */
-router.post('/ping', async (req, res) => {
+router.post('/ping', requireAuth, adminOnly, async (req, res) => {
   const { ip, port = 9100, timeout = 2500 } = req.body;
 
   if (!ip) {
     return sendError(res, 'IP Address printer wajib diisi', 400);
+  }
+  if (!isAllowedPrinterHost(ip)) {
+    return sendError(res, 'IP Address printer tidak valid atau di luar subnet jaringan lokal/privat yang diizinkan.', 400);
   }
 
   const startTime = Date.now();
@@ -86,11 +108,14 @@ router.post('/ping', async (req, res) => {
 /**
  * Send RAW TSPL / ZPL / ESC-POS bytes to network thermal printer
  */
-router.post('/raw-print', async (req, res) => {
+router.post('/raw-print', requireAuth, adminOnly, async (req, res) => {
   const { ip, port = 9100, rawData, labelCount = 1, timeout = 5000 } = req.body;
 
   if (!ip) {
     return sendError(res, 'IP Address printer wajib diisi', 400);
+  }
+  if (!isAllowedPrinterHost(ip)) {
+    return sendError(res, 'IP Address printer tidak valid atau di luar subnet jaringan lokal/privat yang diizinkan.', 400);
   }
 
   if (!rawData) {

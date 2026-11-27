@@ -77,18 +77,32 @@ router.post('/', requireAuth, superadminOnly, async (req, res, next) => {
   }
 });
 
-// PUT /api/sites/:id â€” Superadmin only
+// PUT /api/sites/:id — Superadmin only
 router.put('/:id', requireAuth, superadminOnly, async (req, res, next) => {
   try {
+    const allowedFields = ['name', 'code', 'lat', 'lng', 'radius', 'area_name', 'status'];
+    const updates = {};
+    for (const key of allowedFields) {
+      if (req.body[key] !== undefined) {
+        updates[key] = ['lat', 'lng', 'radius'].includes(key)
+          ? Number(req.body[key])
+          : req.body[key];
+      }
+    }
+
+    if (Object.keys(updates).length === 0) {
+      throw new AppError('Tidak ada field valid yang diperbarui.', 400, 'VALIDATION_FAILED');
+    }
+
     const { data, error } = await supabase
       .from('sites')
-      .update(req.body)
+      .update(updates)
       .eq('id', req.params.id)
       .select()
       .maybeSingle();
 
     if (error) throw error;
-    return sendSuccess(res, data || { id: req.params.id, ...req.body }, 'Master lokasi site berhasil diperbarui.');
+    return sendSuccess(res, data || { id: req.params.id, ...updates }, 'Master lokasi site berhasil diperbarui.');
   } catch (err) {
     next(err);
   }

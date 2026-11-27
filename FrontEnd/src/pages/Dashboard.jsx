@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
-import SuperadminDashboard from './superadmin/SuperadminDashboard.jsx';
-import AdminDashboard from './admin/AdminDashboard.jsx';
-import UserDashboard from './user/UserDashboard.jsx';
 import MobileHomeDashboard from '../components/dashboard/MobileHomeDashboard.jsx';
+
+const SuperadminDashboard = lazy(() => import('./superadmin/SuperadminDashboard.jsx'));
+const AdminDashboard = lazy(() => import('./admin/AdminDashboard.jsx'));
+const UserDashboard = lazy(() => import('./user/UserDashboard.jsx'));
 
 /**
  * Dynamic Multi-Role IMS Dashboard Dispatcher
@@ -48,7 +49,15 @@ export default function Dashboard({ mode }) {
 
       {/* Desktop View: Full-featured desktop role dashboard */}
       <div className="hidden lg:block">
-        {renderDesktopDashboard()}
+        <Suspense
+          fallback={
+            <div className="flex items-center justify-center min-h-[50vh] text-xs font-mono text-slate-400">
+              Memuat dashboard...
+            </div>
+          }
+        >
+          {renderDesktopDashboard()}
+        </Suspense>
       </div>
     </div>
   );

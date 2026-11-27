@@ -27,8 +27,8 @@ const BASE_URL = `http://127.0.0.1:${BACKEND_PORT}`;
 const auditResults = {
   timestamp: new Date().toISOString(),
   environment: process.env.NODE_ENV || 'development',
-  platform: 'DIGITECH Inventory Management System (IMS)',
-  version: '2.1.0',
+  platform: 'Digital and Technology Solutions (DigiTech) Division — Golden Energy Mines (GEMS) IMS',
+  version: '2.2.0-final',
   summary: {
     totalChecks: 0,
     passed: 0,
@@ -288,7 +288,9 @@ async function auditRbacAndDataProtection() {
     { path: '/api/users', method: 'GET', name: 'User Management Store' },
     { path: '/api/project-inventory/documents', method: 'POST', name: 'Project Document Sign & Create' },
     { path: '/api/project-inventory/projects', method: 'POST', name: 'Project Registration Gate' },
-    { path: '/api/opname/start', method: 'POST', name: 'Stock Opname Execution' }
+    { path: '/api/opname/start', method: 'POST', name: 'Stock Opname Execution' },
+    { path: '/api/geo/sites', method: 'GET', name: 'Geofence Sites Endpoint' },
+    { path: '/api/printer/ping', method: 'POST', name: 'Thermal Printer LAN Ping' }
   ];
 
   for (const route of protectedRoutes) {
@@ -455,7 +457,7 @@ async function auditMosWorkflow(saHeaders) {
         y_percent: 85,
         signer_name: 'Superadmin Digitech',
         signer_role: 'Superadmin',
-        signature_image: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+        signature_image: null
       }
     });
     if (stampRes.status === 200 || stampRes.status === 201) {
@@ -626,6 +628,22 @@ async function auditSecurityVulnerabilities(userHeaders, saHeaders) {
   } else {
     recordCheck('securityVulnerabilities', 'Privilege Escalation Gate (Variance Approval)', 'FAIL', `Non-superadmin tidak diblokir dengan 403 (status: ${esc3.status}).`);
   }
+
+  // Check 13.6: Role Boundary - Superadmin restricted from operational tool-loan execution
+  const esc4 = await apiRequest('/api/tools/loans', { headers: saHeaders });
+  if (esc4.status === 403) {
+    recordCheck('securityVulnerabilities', 'Role Boundary Gate (Tools Execution Restricted to User/Admin)', 'PASS', 'Superadmin diblokir dari eksekusi peminjaman tools operasional (403 Forbidden).');
+  } else {
+    recordCheck('securityVulnerabilities', 'Role Boundary Gate (Tools Execution Restricted to User/Admin)', 'FAIL', `Role boundary tools tidak memblokir Superadmin (status: ${esc4.status}).`);
+  }
+
+  // Check 13.7: Role Boundary - User restricted from Superadmin-only Site Agendas
+  const esc5 = await apiRequest('/api/agendas', { headers: userHeaders });
+  if (esc5.status === 403) {
+    recordCheck('securityVulnerabilities', 'Role Boundary Gate (Agendas Restricted to Superadmin)', 'PASS', 'Role User diblokir dari modul Agenda Kerja eksekutif (403 Forbidden).');
+  } else {
+    recordCheck('securityVulnerabilities', 'Role Boundary Gate (Agendas Restricted to Superadmin)', 'FAIL', `Role boundary agenda tidak memblokir User (status: ${esc5.status}).`);
+  }
 }
 
 // ─── 14. AUDIT FRONTEND BUILD & PRODUCTION BUNDLE ────────────────────────
@@ -691,7 +709,8 @@ function generateReports() {
 
   // 2. Markdown Report
   const mdPath = path.join(REPORTS_DIR, 'audit-report-latest.md');
-  const mdContent = `# LAPORAN AUDIT SISTEM, KEAMANAN & FITUR MENYELURUH DIGITECH IMS
+  const mdContent = `# LAPORAN AUDIT SISTEM, KEAMANAN & FITUR MENYELURUH DIGITECH IMS (GEMS)
+**Divisi / Perusahaan:** Digital and Technology Solutions (DigiTech) Division — Golden Energy Mines (GEMS)  
 **Waktu Audit:** ${new Date().toLocaleString('id-ID', { timeZone: 'Asia/Makassar' })} WITA  
 **Versi Sistem:** ${auditResults.version}  
 **Skor Keamanan & Fitur:** **${score}%** (${score >= 85 ? 'SANGAT AMAN / PRODUCTION READY' : 'PERLU PERHATIAN'})
@@ -762,7 +781,7 @@ ${renderCat('frontendBuild')}
 4. **Logistik Proyek & Alur MOS**: Dataset 9,415 aset FAMOUS, 829 armada truk, 189 komponen WIM, serta 16 dokumen 8-tahap proyek tersinkronisasi dengan baik.
 5. **Otomasi Berkelanjutan**: Sistem audit terintegrasi penuh ke pipeline GitHub Actions harian dan script auto-deploy untuk menjaga stabilitas produksi secara otomatis setiap hari.
 
-*Laporan diterbitkan secara otomatis oleh DIGITECH Continuous Audit Automation Suite.*
+*Laporan diterbitkan secara otomatis oleh Digital and Technology Solutions (DigiTech) Division — Golden Energy Mines (GEMS) Continuous Audit Automation Suite.*
 `;
 
   fs.writeFileSync(mdPath, mdContent, 'utf8');
@@ -792,8 +811,9 @@ async function run() {
   await auditFeatureIntegrity();
 
   // 2. Obtain Authenticated Sessions for Deep Feature Audit
-  console.log('\n--- AUTHENTICATING AUDIT AGENTS (SUPERADMIN & USER ROLES) ---');
+  console.log('\n--- AUTHENTICATING AUDIT AGENTS (SUPERADMIN, ADMIN & USER ROLES) ---');
   let saHeaders = {};
+  let adminHeaders = {};
   let userHeaders = {};
 
   try {
@@ -807,6 +827,18 @@ async function run() {
       console.log('  ✅ Superadmin authenticated session initialized.');
     } else {
       console.warn('  ⚠️ Failed to obtain Superadmin token; feature tests will proceed with fallback credentials.');
+    }
+
+    const adminLogin = await apiRequest('/api/auth/login', {
+      method: 'POST',
+      body: { email: 'admin@digitech.co.id', password: 'admin123' }
+    });
+    const adminToken = adminLogin.data?.data?.session?.access_token;
+    if (adminToken) {
+      adminHeaders = { 'Authorization': `Bearer ${adminToken}` };
+      console.log('  ✅ Admin authenticated session initialized.');
+    } else {
+      console.warn('  ⚠️ Failed to obtain Admin token.');
     }
 
     const userLogin = await apiRequest('/api/auth/login', {
@@ -827,7 +859,7 @@ async function run() {
   await auditMosWorkflow(saHeaders);
   await auditWarehouseLedger(saHeaders);
   await auditStockOpname(saHeaders);
-  await auditToolTracking(saHeaders);
+  await auditToolTracking(adminHeaders);
   await auditSiteOperationsAndNotif(saHeaders);
   await auditSecurityVulnerabilities(userHeaders, saHeaders);
   await auditFrontendBuild();
