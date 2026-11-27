@@ -9,7 +9,7 @@
 
 ---
 
-> Dokumen ini disusun sebagai **paket serah terima mandiri** (*self-contained handover*) yang menggabungkan **Panduan Pengguna Visual (Manual Book)** dengan tangkapan layar *zoom-in* bertanda kotak merah & panah petunjuk, serta **Artifact Teknis Lengkap** agar tim maupun penerus proyek dapat mengoperasikan, memelihara, dan menjalankan sistem secara penuh tanpa memerlukan sesi serah terima kode secara langsung.
+> Dokumen ini disusun sebagai **paket serah terima mandiri** (*self-contained handover*) yang menggabungkan **Panduan Pengguna Visual (Manual Book)** dengan 25 tangkapan layar penuh (*full web*) beresolusi tinggi bertanda kotak merah serta panah petunjuk presisi, dan **Artifact Teknis Lengkap** agar tim maupun penerus proyek dapat mengoperasikan, memelihara, serta menjalankan sistem secara penuh tanpa memerlukan sesi serah terima kode secara langsung.
 
 ---
 
@@ -33,7 +33,7 @@ Saat membuka web, Anda akan disambut oleh animasi pembuka singkat lalu masuk ke 
 
 ![Panduan Login Portal DigiTech IMS](./manual-images/01_login.png)
 
-#### Daftar Akun Bawaan / Uji Coba per Peran (Role)
+#### Daftar Akun Bawaan dan Akun Pengujian per Peran (Role)
 | Peran (Role) | Email Akun | Alias Cepat | Kata Sandi Bawaan (Dev) | Lingkup Akses |
 | :--- | :--- | :--- | :--- | :--- |
 | **Superadmin** | `superadmin@digitech.co.id` / `arya-superadmin@digitech.co.id` | `superadmin` / `sa` / `arya-superadmin` | `admin123` atau `OfficeBIB123` | **12 Menu Eksekutif & Audit**: Overview, Otorisasi Dokumen (Slot 3 Final), Kelola User & Hak Proyek, Approval Stock Opname, Katalog, Project Site, Siklus Hidup Aset, Geofence & GIS, Laporan Audit, Mutasi Stok, Agenda Kerja. |
@@ -58,11 +58,11 @@ Saat diciutkan, sidebar menyusut secara halus menjadi bilah ikon (`76px`) lengka
 ---
 
 ### Langkah 3 (Wajib Sebelum Menandatangani Dokumen): Siapkan Tanda Tangan Transparan Usign
-Sistem penandatanganan dokumen di web ini memakai konsep **Usign** (kertas resmi dengan tanda tangan gambar transparan):
+Sistem penandatanganan dokumen pada aplikasi web ini menggunakan metode **Usign** (lembar dokumen resmi dengan tanda tangan gambar transparan):
 1. Buka menu **Otorisasi Dokumen** (`/mos`) atau **Picking List / MR** (`/mr`).
-2. Klik tombol merah **Upload TTD Sekarang** (atau **Perbarui TTD** jika sudah pernah diunggah).
-3. Unggah foto tanda tangan di kertas putih atau file PDF (maks. 10MB). Sistem secara otomatis menghapus latar belakang kertas menjadi PNG transparan dan Anda bisa mengatur sensitivitas serta warna tinta (*Dark Navy*, *Royal Blue*, *Hitam Pekat*, atau *Asli*).
-4. Klik simpan — tanda tangan siap ditarik (*drag & resize*) langsung di atas nama Anda pada setiap dokumen!
+2. Klik tombol merah **Upload TTD Sekarang** (atau **Perbarui TTD** apabila Anda sudah pernah mengunggah tanda tangan).
+3. Unggah foto tanda tangan di atas kertas putih polos atau berkas PDF (ukuran maksimal 10 MB). Sistem akan menghapus latar belakang secara otomatis menjadi gambar PNG transparan, dan Anda dapat menyesuaikan tingkat sensitivitas serta warna tinta (*Dark Navy*, *Royal Blue*, *Hitam Pekat*, atau *Asli*).
+4. Klik simpan — tanda tangan siap ditarik (*drag & resize*) langsung di atas nama Anda pada setiap dokumen.
 
 ![Daftar Antrean Dokumen dan Tombol Upload Tanda Tangan](./manual-images/10_mos_waiting_list.png)
 
@@ -70,9 +70,9 @@ Sistem penandatanganan dokumen di web ini memakai konsep **Usign** (kertas resmi
 
 ---
 
-### Langkah 4 (Disarankan): Amankan Akun dengan Password Baru & MFA (2FA)
-1. Klik avatar profil di kanan atas layar pada header, lalu pilih **Pengaturan Akun** (atau klik menu **Pengaturan** di bawah sidebar).
-2. Ubah kata sandi bawaan dan aktifkan autentikasi dua langkah (**Google Authenticator / TOTP** maupun **Email OTP**), serta simpan *8 Backup Codes* untuk kondisi darurat.
+### Langkah 4 (Disarankan): Amankan Akun dengan Password Baru dan MFA (2FA)
+1. Klik avatar profil di kanan atas layar pada header, lalu pilih **Pengaturan Akun & Keamanan** (atau klik menu **Pengaturan** pada bagian bawah sidebar).
+2. Ubah kata sandi bawaan dan aktifkan autentikasi dua langkah (**Google Authenticator / TOTP** maupun **Email OTP**), serta simpan *8 Backup Codes* untuk keperluan darurat.
 
 ![Menu Dropdown Profil Header](./manual-images/06_profile_dropdown.png)
 
@@ -93,7 +93,7 @@ Pada bagian atas setiap halaman tersedia:
 ![Header Pencarian Cepat dan Utilitas](./manual-images/04_header_search_qr.png)
 
 ### 1.2 Pemindai QR & Barcode (Desktop & Mobile)
-Klik tombol **Pindai QR**, lalu pilih **Nyalakan Kamera** untuk scan langsung stiker QR barang/rak di gudang, atau pilih **Unggah Berkas Foto** untuk membaca QR dari gambar galeri.
+Klik tombol **Pindai QR**, lalu pilih **Nyalakan Kamera** untuk memindai langsung stiker QR barang atau rak di gudang, atau pilih **Unggah Berkas Foto** untuk membaca QR dari gambar galeri.
 
 ![Modal Pemindai QR Desktop](./manual-images/05_qr_scanner_modal.png)
 
@@ -143,9 +143,9 @@ Khusus peran **User** (Teknisi) dan **Admin** (Logistik):
 ---
 
 ## 4. Project Site (`WIM`, `FAMOUS`, `CCM`) (`/project-inventory`)
-1. Pilih salah satu kartu proyek di bagian atas (**WIM**, **FAMOUS**, atau **CCM**). Proyek yang terkunci hanya bisa dibuka bila `Superadmin` telah memberikan izin pada `Kelola User -> Hak Akses Project`.
-2. Beralih antara tab **Ringkasan Project** (grafik stok dinamis dari database & *Fleet Matrix*) dan **Daftar Inventaris**.
-3. Gunakan tombol **+ Tambah Komponen** untuk langsung membuka wizard pengajuan dokumen MOS terkait proyek aktif, atau buka riwayat dokumen BASTM 8-tahap untuk melihat pratinjau A4 dan pembubuhan tanda tangan Usign.
+1. Pilih salah satu kartu proyek di bagian atas (**WIM**, **FAMOUS**, atau **CCM**). Proyek yang terkunci hanya dapat dibuka apabila `Superadmin` telah memberikan izin pada menu `Kelola User -> Hak Otoritas Project`.
+2. Beralih antara tab **Ringkasan Project** (grafik stok dinamis dari basis data dan *Fleet Matrix*) dan **Daftar Inventaris**.
+3. Gunakan tombol **+ Tambah Komponen** untuk membuka formulir pengajuan dokumen MOS terkait proyek aktif secara langsung, atau buka riwayat dokumen BASTM 8-tahap untuk melihat pratinjau A4 dan pembubuhan tanda tangan Usign.
 
 ![Project Site FAMOUS dan Grafik Dinamis](./manual-images/08_project_site_famous.png)
 
@@ -156,14 +156,14 @@ Khusus peran **User** (Teknisi) dan **Admin** (Logistik):
 ## 5. Katalog Material, Label QR Thermal & Riwayat Mutasi Stok
 
 ### 5.1 Katalog Material (`/inventory`) — Role Admin & Superadmin
-1. Cari sparepart berdasarkan nama/SKU, filter berdasarkan kategori atau status stok (*Optimal*, *Menipis*, *Kritis*), dan beralih antara mode kartu atau tabel.
-2. Khusus `Admin`: gunakan tombol **+ Input Barang Masuk** untuk mencatat stok baru sekaligus men-*generate* kode QR, **Buat Tiket Permintaan (MR)** untuk permintaan barang, serta fitur cetak label stiker QR ke printer thermal jaringan.
-3. Klik **Ekspor Excel** untuk mengunduh tabel laporan rapi berwarna biru korporat lengkap dengan logo DigiTech tersemat.
+1. Cari suku cadang berdasarkan nama atau SKU, saring berdasarkan kategori atau status stok (*Optimal*, *Menipis*, *Kritis*), dan beralih antara mode kartu atau tabel.
+2. Khusus `Admin`: gunakan tombol **+ Input Barang Masuk** untuk mencatat stok baru sekaligus menghasilkan kode QR, **Buat Tiket Permintaan (MR)** untuk pengajuan permintaan barang, serta fitur cetak label stiker QR ke printer termal jaringan.
+3. Klik **Ekspor Excel** untuk mengunduh tabel laporan rapi berlogo DigiTech.
 
 ![Halaman Katalog Material dan Ekspor Excel](./manual-images/14_inventory_catalog.png)
 
 ### 5.2 Riwayat Mutasi Stok / Buku Besar (`/ledger`) — Role Superadmin
-Menampilkan catatan historis seluruh pergerakan material (`MOS_IN` barang masuk & `MR_OUT` pengeluaran barang), lengkap dengan filter tipe transaksi, proyek, dan ekspor Excel audit.
+Menampilkan catatan historis seluruh pergerakan material (`MOS_IN` penerimaan barang dan `MR_OUT` pengeluaran barang), lengkap dengan penyaringan tipe transaksi, proyek, dan ekspor Excel audit.
 
 ![Halaman Riwayat Mutasi Stok Ledger](./manual-images/18_inventory_ledger.png)
 
@@ -172,14 +172,14 @@ Menampilkan catatan historis seluruh pergerakan material (`MOS_IN` barang masuk 
 ## 6. Stock Opname Fisik (`/opname`) & Peminjaman Tools (`/tools`)
 
 ### 6.1 Stock Opname Fisik (`/opname`)
-1. Pastikan **Workspace Proyek** yang dipilih di banner atas sesuai sebelum memulai perhitungan fisik.
-2. `Admin` memulai sesi opname baru dan memasukkan hasil hitung fisik aktual per rak.
-3. Jika ditemukan selisih antara stok fisik dan stok sistem, `Superadmin` meninjau serta melakukan **Approval Selisih** (`PUT /api/opname/:id/approve-variance`).
+1. Pastikan **Workspace Proyek** yang dipilih pada panel atas sudah sesuai sebelum memulai perhitungan fisik.
+2. `Admin` memulai sesi opname baru dan memasukkan hasil perhitungan fisik aktual per rak.
+3. Apabila ditemukan selisih antara stok fisik dan stok sistem, `Superadmin` meninjau serta melakukan **Approval Selisih** (`PUT /api/opname/:id/approve-variance`).
 
 ![Halaman Stock Opname Fisik per Proyek](./manual-images/15_stock_opname.png)
 
 ### 6.2 Peminjaman Tools (`/tools`) — Role User & Admin
-Digunakan untuk mencatat serah terima peralatan kerja lapangan (*multimeter*, *crimping tools*, dll.), memantau status *Overdue* (terlambat kembali), serta menandai pengembalian alat.
+Digunakan untuk mencatat serah terima peralatan kerja lapangan (*multimeter*, *crimping tools*, dan sebagainya), memantau status *Overdue* (terlambat kembali), serta menandai pengembalian alat setelah selesai digunakan.
 
 ![Halaman Peminjaman Tools Lapangan](./manual-images/16_tool_loans.png)
 
@@ -355,9 +355,9 @@ npm run audit
 | :--- | :--- | :--- |
 | Tampilan perubahan baru belum muncul / masih menampilkan UI lama | Cache browser atau tab SPA belum di-*reload* | Tekan **`Ctrl + Shift + R`** (*hard refresh*) pada browser. |
 | `[plugin:vite:esbuild] The service is no longer running` | Proses child Vite `esbuild.exe` terhenti karena restarter/sleep | Hentikan dev server (`Ctrl+C`), lalu jalankan kembali `npm run dev:frontend`. |
-| Login terkunci (*429 Account Locked*) saat salah sandi 5× | Proteksi brute-force aktif pada IP/email tersebut | Tunggu durasi *cooldown* (~15 menit) atau bersihkan key lockout pada Redis / restart server dev bila masih uji coba lokal. |
+| Login terkunci (*429 Account Locked*) ketika terjadi kesalahan kata sandi 5× | Proteksi *brute-force* aktif pada alamat IP atau surel tersebut | Tunggu hingga durasi jeda berakhir (~15 menit) atau bersihkan kunci *lockout* pada Redis apabila masih dalam tahap pengujian lokal. |
 | Gagal mengirim Email OTP / Notifikasi Email | `SMTP_USER` / `SMTP_PASS` belum terkonfigurasi | Lengkapi App Password Gmail di `.env` atau gunakan metode **Google Authenticator (TOTP)** luring. |
-| Printer thermal gagal di-ping | Alamat IP bukan IPv4 jaringan lokal/privat atau port 9100 tertutup firewall | Pastikan IP berada di subnet LAN perusahaan (`192.168.x.x` / `10.x.x.x` / `172.16-31.x.x`) dan port `9100` aktif. |
+| Printer termal gagal diuji *ping* | Alamat IP bukan IPv4 jaringan lokal atau port 9100 tertutup firewall | Pastikan IP berada pada subnet LAN perusahaan (`192.168.x.x` / `10.x.x.x` / `172.16-31.x.x`) dan port `9100` aktif. |
 
 ---
 
