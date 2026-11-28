@@ -424,7 +424,7 @@ export default function InventoryPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           
           {/* Universal Search Input */}
-          <div className="relative flex-1 min-w-[240px] max-w-md">
+          <div className="relative w-full lg:flex-1 lg:min-w-[240px] lg:max-w-md">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
               type="text"
@@ -443,15 +443,15 @@ export default function InventoryPage() {
             )}
           </div>
 
-          {/* Controls: Status Filter, QR Filter & View Mode Toggle — Pushed to right edge */}
-          <div className="flex flex-wrap items-center gap-2.5 ml-auto justify-end shrink-0">
+          {/* Controls: Status Filter, QR Filter & View Mode Toggle — Responsive wrap on mobile */}
+          <div className="w-full lg:w-auto flex flex-wrap items-center gap-2 lg:ml-auto justify-start lg:justify-end">
             {/* Status Filter Dropdown */}
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 flex-1 sm:flex-none min-w-[130px]">
               <span className="text-xs font-bold text-slate-500 hidden sm:inline">Stok:</span>
               <select
                 value={selectedStatus}
                 onChange={(e) => setSelectedStatus(e.target.value)}
-                className="h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-red-500 cursor-pointer"
+                className="w-full sm:w-auto h-10 px-2.5 sm:px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-red-500 cursor-pointer"
               >
                 <option value="ALL">Semua Stok</option>
                 <option value="optimal">Optimal (Cukup)</option>
@@ -461,12 +461,12 @@ export default function InventoryPage() {
             </div>
 
             {/* QR Label Filter Dropdown for Asset Tracking */}
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 flex-1 sm:flex-none min-w-[145px]">
               <span className="text-xs font-bold text-slate-500 hidden sm:inline">Tracking QR:</span>
               <select
                 value={selectedQrFilter}
                 onChange={(e) => setSelectedQrFilter(e.target.value)}
-                className={`h-10 px-3 rounded-xl border text-xs font-bold focus:outline-none focus:ring-2 focus:ring-red-500 cursor-pointer transition-all ${
+                className={`w-full sm:w-auto h-10 px-2.5 sm:px-3 rounded-xl border text-xs font-bold focus:outline-none focus:ring-2 focus:ring-red-500 cursor-pointer transition-all ${
                   selectedQrFilter === 'WITHOUT_QR'
                     ? 'bg-amber-50 border-amber-300 text-amber-800'
                     : selectedQrFilter === 'WITH_QR'
@@ -481,41 +481,41 @@ export default function InventoryPage() {
             </div>
 
             {/* View Mode Toggle Buttons */}
-            <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold shrink-0">
+            <div className="w-full sm:w-auto grid grid-cols-3 sm:flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-[11px] sm:text-xs font-bold">
               <button
                 onClick={() => setViewMode('grid')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                className={`flex items-center justify-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                   viewMode === 'grid'
                     ? 'bg-white text-red-600 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <LayoutGrid className="w-3.5 h-3.5" />
-                <span>Kartu Grid</span>
+                <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Kartu Grid</span>
               </button>
 
               <button
                 onClick={() => setViewMode('table')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                className={`flex items-center justify-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                   viewMode === 'table'
                     ? 'bg-white text-red-600 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <List className="w-3.5 h-3.5" />
-                <span>Tabel</span>
+                <List className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Tabel</span>
               </button>
 
               <button
                 onClick={() => setViewMode('rack')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                className={`flex items-center justify-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                   viewMode === 'rack'
                     ? 'bg-white text-red-600 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <Layers className="w-3.5 h-3.5" />
-                <span>Matriks Rak</span>
+                <Layers className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Matriks Rak</span>
               </button>
             </div>
           </div>

@@ -173,21 +173,21 @@ export default function MOSPage() {
           </p>
         </div>
 
-        {/* View Switcher Tabs & Actions — Pushed all the way to right edge */}
-        <div className="flex items-center justify-end gap-2.5 ml-auto shrink-0 flex-wrap sm:flex-nowrap">
-          <div className="flex bg-slate-100 p-1 rounded-2xl border border-slate-200 text-xs font-bold shrink-0">
+        {/* View Switcher Tabs & Actions — Responsive full-width grid on mobile, right-aligned on desktop */}
+        <div className="w-full lg:w-auto flex items-center justify-end gap-2.5 lg:ml-auto">
+          <div className="w-full lg:w-auto grid grid-cols-2 lg:flex bg-slate-100 p-1 rounded-2xl border border-slate-200 text-[11px] sm:text-xs font-bold">
             <button
               onClick={() => setActiveView('waiting_list')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-all cursor-pointer ${
+              className={`flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 rounded-xl transition-all cursor-pointer min-w-0 ${
                 activeView === 'waiting_list'
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-500 hover:text-slate-900'
               }`}
             >
-              <Layers className="w-4 h-4 text-red-600" />
-              <span>Waiting List Dokumen</span>
+              <Layers className="w-4 h-4 text-red-600 shrink-0" />
+              <span className="truncate">Waiting List</span>
               {pendingCount > 0 && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-red-600 text-white">
+                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-red-600 text-white shrink-0">
                   {pendingCount}
                 </span>
               )}
@@ -200,14 +200,14 @@ export default function MOSPage() {
                 }
                 setActiveView('sheet');
               }}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-all cursor-pointer ${
+              className={`flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 rounded-xl transition-all cursor-pointer min-w-0 ${
                 activeView === 'sheet'
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-500 hover:text-slate-900'
               }`}
             >
-              <FileCheck2 className="w-4 h-4 text-emerald-600" />
-              <span>Lembar Dokumen (Sheet)</span>
+              <FileCheck2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span className="truncate">Lembar Dokumen</span>
             </button>
           </div>
         </div>

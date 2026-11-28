@@ -71,7 +71,7 @@ export default function MobileHomeDashboard() {
       setLoading(true);
       const [mosRes, toolsRes, invRes] = await Promise.all([
         api.get('/mos').catch(() => ({ data: { data: [] } })),
-        api.get('/tools/loans').catch(() => ({ data: { data: [] } })),
+        normalizedRole === 'Superadmin' ? Promise.resolve({ data: { data: [] } }) : api.get('/tools/loans').catch(() => ({ data: { data: [] } })),
         api.get('/inventory').catch(() => ({ data: { data: [] } }))
       ]);
 

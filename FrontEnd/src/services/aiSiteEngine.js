@@ -241,6 +241,7 @@ class InSiteSearchEngine {
     this.index = [];
     this.isLoaded = false;
     this.lastFetched = 0;
+    this._pendingBuild = null;
     this.seedInitialIndex();
   }
 
@@ -310,19 +311,40 @@ class InSiteSearchEngine {
 
   async buildIndex(forceRefresh = false) {
     const now = Date.now();
-    // Cache index for 30 seconds
-    if (!forceRefresh && this.isLoaded && (now - this.lastFetched < 30000)) {
+    // Cache index for 5 minutes to prevent burst API calls and 429 limits
+    if (!forceRefresh && this.isLoaded && (now - this.lastFetched < 300000)) {
       return this.index;
     }
+    if (this._pendingBuild) {
+      return this._pendingBuild;
+    }
 
-    try {
-      const [projects, famousItems, wimComponents, documentsRes, inventoryItems] = await Promise.all([
-        getProjects().catch(() => []),
-        api.get('/project-inventory/famous/items').then(r => r.data?.data || []).catch(() => []),
-        api.get('/project-inventory/wim/components').then(r => r.data?.data || []).catch(() => []),
-        api.get('/project-inventory/documents').then(r => r.data?.data?.documents || []).catch(() => []),
-        api.get('/inventory').then(r => r.data?.data || []).catch(() => [])
-      ]);
+    this._pendingBuild = (async () => {
+      try {
+        const projects = await getProjects().catch(() => []);
+        let currentUser = null;
+        try {
+          currentUser = JSON.parse(localStorage.getItem('ims_user') || localStorage.getItem('user') || 'null');
+        } catch {}
+        const role = String(currentUser?.role || '').toLowerCase();
+        const allowedList = Array.isArray(currentUser?.allowed_projects) ? currentUser.allowed_projects : [];
+        const hasProjectAccess = (pid) => {
+          if (role === 'superadmin') return true;
+          const proj = (projects || []).find(p => p.id === pid);
+          if (proj && typeof proj.is_locked === 'boolean') return !proj.is_locked;
+          return allowedList.length === 0 || allowedList.includes(pid);
+        };
+
+        const [famousItems, wimComponents, documentsRes, inventoryItems] = await Promise.all([
+          hasProjectAccess('proj-famous')
+            ? api.get('/project-inventory/famous/items').then(r => r.data?.data || []).catch(() => [])
+            : Promise.resolve([]),
+          hasProjectAccess('proj-wim')
+            ? api.get('/project-inventory/wim/components').then(r => r.data?.data || []).catch(() => [])
+            : Promise.resolve([]),
+          api.get('/project-inventory/documents').then(r => r.data?.data?.documents || []).catch(() => []),
+          api.get('/inventory').then(r => r.data?.data || []).catch(() => [])
+        ]);
 
       const itemsIndex = [];
 
@@ -482,10 +504,15 @@ class InSiteSearchEngine {
       this.isLoaded = true;
       this.lastFetched = Date.now();
       return this.index;
-    } catch (err) {
-      console.warn('[InSiteSearchEngine] Index build error:', err);
-      return this.index;
-    }
+      } catch (err) {
+        console.warn('[InSiteSearchEngine] Index build error:', err);
+        return this.index;
+      } finally {
+        this._pendingBuild = null;
+      }
+    })();
+
+    return this._pendingBuild;
   }
 
   /**

@@ -144,13 +144,13 @@ export default function DocumentWaitingList({
       </div>
 
       {/* ── Signature Requirement Banner (Clean Light Theme) ── */}
-      <div className="bg-white border border-slate-200/90 text-slate-900 rounded-2xl px-4 py-3 sm:px-5 sm:py-3.5 shadow-2xs flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3.5 flex-1 min-w-[260px]">
+      <div className="bg-white border border-slate-200/90 text-slate-900 rounded-2xl px-4 py-3 sm:px-5 sm:py-3.5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-start sm:items-center gap-3 flex-1 min-w-0">
           <div className="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center border border-red-200 shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-xs sm:text-sm font-bold text-slate-900">
                 Tanda Tangan Digital Transparan Anda
               </h3>
@@ -170,7 +170,7 @@ export default function DocumentWaitingList({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 ml-auto justify-end shrink-0">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
           {userSignature && (
             <div className="h-9 px-2.5 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-center">
               <img
@@ -183,9 +183,9 @@ export default function DocumentWaitingList({
 
           <button
             onClick={onOpenSignatureModal}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer shrink-0"
+            className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer"
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <Sparkles className="w-3.5 h-3.5 shrink-0" />
             <span>{userSignature ? 'Perbarui TTD' : 'Upload TTD Sekarang'}</span>
           </button>
         </div>
@@ -194,10 +194,10 @@ export default function DocumentWaitingList({
       {/* ── Search, Filters, and Add Actions ── */}
       <div className="bg-white rounded-2xl border border-slate-200/90 px-4 py-3 sm:px-5 sm:py-3.5 shadow-2xs space-y-2.5">
         
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 sm:gap-3">
           
           {/* Search Box */}
-          <div className="relative flex-1 min-w-[240px] max-w-lg">
+          <div className="relative w-full sm:flex-1 sm:min-w-[220px] sm:max-w-lg">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -209,29 +209,29 @@ export default function DocumentWaitingList({
           </div>
 
           {/* Action Buttons: Local Upload & Template (Restricted from Superadmin executive role) */}
-          <div className="flex items-center gap-2 ml-auto justify-end shrink-0">
+          <div className="w-full sm:w-auto grid grid-cols-1 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2 sm:ml-auto justify-end">
             {currentRole !== 'superadmin' ? (
               <>
                 <button
                   onClick={() => onOpenUploadModal?.('local')}
-                  className="flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer shrink-0"
+                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-3.5 py-2.5 sm:py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer"
                 >
-                  <Upload className="w-4 h-4 text-red-600" />
+                  <Upload className="w-4 h-4 text-red-600 shrink-0" />
                   <span>Upload Dokumen Lokal (PC)</span>
                 </button>
 
                 <button
                   onClick={() => onOpenUploadModal?.('template')}
-                  className="flex items-center gap-2 px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold shadow-md shadow-red-600/20 transition-all cursor-pointer shrink-0"
+                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-3.5 py-2.5 sm:py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold shadow-md shadow-red-600/20 transition-all cursor-pointer"
                 >
-                  <Plus className="w-4 h-4" />
+                  <Plus className="w-4 h-4 shrink-0" />
                   <span>Buat dari Template</span>
                 </button>
               </>
             ) : (
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-50 text-red-700 border border-red-200 text-xs font-bold">
-                <ShieldCheck className="w-4 h-4" />
-                Mode Otorisasi &amp; Approval Final
+              <span className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-50 text-red-700 border border-red-200 text-xs font-bold">
+                <ShieldCheck className="w-4 h-4 shrink-0" />
+                <span>Mode Otorisasi &amp; Approval Final</span>
               </span>
             )}
           </div>
@@ -271,8 +271,8 @@ export default function DocumentWaitingList({
             ))}
           </div>
 
-          {/* Template Type Filter — Pushed to right edge */}
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 ml-auto justify-end shrink-0">
+          {/* Template Type Filter */}
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 w-full sm:w-auto sm:ml-auto justify-between sm:justify-end">
             <span>Filter Tipe:</span>
             <select
               value={typeFilter}
@@ -399,7 +399,7 @@ export default function DocumentWaitingList({
                   </div>
 
                   {/* Right: Signature Progress & CTA */}
-                  <div className="flex items-center gap-3 sm:border-l sm:border-slate-100 sm:pl-5 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full sm:w-auto justify-between sm:justify-end pt-2.5 sm:pt-0 border-t sm:border-t-0 sm:border-l border-slate-100 sm:pl-5">
                     
                     {/* Edit Document Info Button (User locked out once submitted past waiting_user) */}
                     {onEditDocument &&
@@ -420,7 +420,7 @@ export default function DocumentWaitingList({
                     )}
 
                     {/* Stamped signatures pill count */}
-                    <div className="text-right">
+                    <div className="text-left sm:text-right">
                       <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                         Progress TTD
                       </div>
@@ -444,7 +444,7 @@ export default function DocumentWaitingList({
 
                     <button
                       type="button"
-                      className="flex items-center gap-1.5 px-4 py-2 bg-slate-100 group-hover:bg-red-600 text-slate-700 group-hover:text-white rounded-xl text-xs font-bold transition-all"
+                      className="flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 bg-slate-100 group-hover:bg-red-600 text-slate-700 group-hover:text-white rounded-xl text-xs font-bold transition-all ml-auto sm:ml-0"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>Review &amp; TTD</span>

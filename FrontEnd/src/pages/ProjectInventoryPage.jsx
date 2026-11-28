@@ -151,7 +151,13 @@ export default function ProjectInventoryPage() {
 
   // Data States
   const [projects, setProjects] = useState([]);
-  const [selectedProjectId, setSelectedProjectId] = useState(searchParams.get('project') || 'proj-famous');
+  const [selectedProjectId, setSelectedProjectId] = useState(() => {
+    const p = searchParams.get('project');
+    if (p) return p;
+    if (role === 'Superadmin') return 'proj-famous';
+    const first = ['proj-famous', 'proj-wim', 'proj-ccm'].find(pid => !hasProjectAccess || hasProjectAccess(pid));
+    return first || 'proj-famous';
+  });
   const [warehouses, setWarehouses] = useState([]);
   const [items, setItems] = useState([]);
   const [logs, setLogs] = useState([]);
@@ -526,8 +532,26 @@ export default function ProjectInventoryPage() {
 
   // Selected project object
   const activeProject = useMemo(() => {
-    return projects.find(p => p.id === selectedProjectId) || {
-      id: selectedProjectId,
+    const matched = projects.find(p => p.id === selectedProjectId);
+    if (matched) return matched;
+    if (selectedProjectId === 'proj-famous') {
+      return {
+        id: 'proj-famous',
+        code: 'FAMOUS',
+        name: 'FAMOUS (Fleet Asset Management & Operations Unified System)',
+        site_location: 'BIB Pit Sebamban KM-24'
+      };
+    }
+    if (selectedProjectId === 'proj-ccm') {
+      return {
+        id: 'proj-ccm',
+        code: 'CCM',
+        name: 'CCM (Coal Crushing & Materials)',
+        site_location: 'Port Bunati & ROM Stockpile'
+      };
+    }
+    return {
+      id: selectedProjectId || 'proj-wim',
       code: 'WIM',
       name: 'WIM (Weigh-In-Motion Scale System)',
       site_location: 'BIB Pit Sebamban KM-14 & KM-28'

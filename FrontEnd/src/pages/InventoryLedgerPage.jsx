@@ -316,9 +316,9 @@ export default function InventoryLedgerPage() {
       ) : (
         <>
           {/* Filter and Search */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
-            <div className="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl flex-1 max-w-md">
-              <Search className="w-4 h-4 text-slate-400" />
+          <div className="bg-white border border-slate-200 rounded-2xl p-3 flex flex-col lg:flex-row lg:flex-wrap lg:items-center justify-between gap-2.5 sm:gap-3 shadow-sm">
+            <div className="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl w-full lg:flex-1 lg:max-w-md">
+              <Search className="w-4 h-4 text-slate-400 shrink-0" />
               <input
                 type="text"
                 value={search}
@@ -328,12 +328,12 @@ export default function InventoryLedgerPage() {
               />
             </div>
 
-            <div className="flex flex-wrap gap-1 bg-slate-100 p-1 rounded-xl ml-auto shrink-0 justify-end">
+            <div className="w-full lg:w-auto flex flex-wrap gap-1 bg-slate-100 p-1 rounded-xl lg:ml-auto justify-start lg:justify-end">
               {['ALL', 'MOS_IN', 'MR_OUT', 'OPNAME_ADJUSTMENT'].map((st) => (
                 <button
                   key={st}
                   onClick={() => setTypeFilter(st)}
-                  className={`px-3 py-1 text-xs font-bold rounded-lg transition cursor-pointer ${
+                  className={`px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-bold rounded-lg transition cursor-pointer ${
                     typeFilter === st ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >

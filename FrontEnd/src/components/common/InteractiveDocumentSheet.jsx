@@ -351,23 +351,23 @@ export default function InteractiveDocumentSheet({
     <div className="w-full max-w-6xl mx-auto space-y-4 font-sans select-none">
       
       {/* ── Action Bar / Controls ── */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-sm flex flex-wrap items-center justify-between gap-3 sticky top-4 z-40">
+      <div className="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-sm flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 sticky top-4 z-40">
         
         {/* Left: Back & Document Meta */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           {onBackToList && (
             <button
               onClick={onBackToList}
-              className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+              className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors shrink-0"
               title="Kembali ke Waiting List"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
           )}
 
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-900">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <span className="text-xs font-bold text-slate-900 truncate max-w-full">
                 {doc.doc_number || 'Dokumen Approval'}
               </span>
               <span className={`text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full ${
@@ -386,8 +386,8 @@ export default function InteractiveDocumentSheet({
           </div>
         </div>
 
-        {/* Right: Signature Actions & Tools — Pushed to right edge */}
-        <div className="flex items-center justify-end flex-wrap gap-2 ml-auto shrink-0">
+        {/* Right: Signature Actions & Tools — Responsive wrap on mobile, right-aligned on desktop */}
+        <div className="flex flex-wrap items-center justify-start lg:justify-end gap-1.5 sm:gap-2 w-full lg:w-auto lg:ml-auto">
           
           {/* Edit Document Info Button */}
           {onEditDocument && (

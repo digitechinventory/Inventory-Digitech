@@ -38,10 +38,13 @@ export default function ProjectWorkspacesBanner({ userRole = 'User', compact = f
     const fetchDashboardProjectsData = async () => {
       try {
         setLoading(true);
+        const canFamous = effectiveRole === 'Superadmin' || (hasProjectAccess ? hasProjectAccess('proj-famous') : false);
+        const canWim = effectiveRole === 'Superadmin' || (hasProjectAccess ? hasProjectAccess('proj-wim') : false);
+
         const [projRes, fSum, wSum] = await Promise.all([
           getProjects().catch(() => []),
-          getFamousSummary().catch(() => null),
-          getWimSummary().catch(() => null)
+          canFamous ? getFamousSummary().catch(() => null) : Promise.resolve(null),
+          canWim ? getWimSummary().catch(() => null) : Promise.resolve(null)
         ]);
 
         if (Array.isArray(projRes) && projRes.length > 0) {
@@ -64,7 +67,7 @@ export default function ProjectWorkspacesBanner({ userRole = 'User', compact = f
     };
 
     fetchDashboardProjectsData();
-  }, []);
+  }, [effectiveRole, hasProjectAccess]);
 
   // Dynamic responsive grid scaling based on total project count
   const getGridClass = (count) => {

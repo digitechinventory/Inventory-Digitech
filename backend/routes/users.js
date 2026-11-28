@@ -83,6 +83,305 @@ router.get('/pending', requireAuth, superadminOnly, async (req, res, next) => {
   }
 });
 
+// GET /api/users/me — Get profile of currently authenticated user with MFA info & project authorities
+router.get('/me', requireAuth, async (req, res, next) => {
+  try {
+    let profile = null;
+    try {
+      const { data, error } = await supabase
+        .from('user_profiles')
+        .select('*')
+        .eq('id', req.user.id)
+        .maybeSingle();
+      if (!error && data) profile = data;
+    } catch {}
+
+    if (!profile) {
+      profile = {
+        id: req.user.id,
+        email: req.user.email,
+        full_name: req.user.full_name || 'Pengguna Digitech',
+        role: req.user.role || 'User',
+        company: 'DIGITECH',
+        department: req.user.department || 'Operasional Site',
+        phone: req.user.phone || '+62 812-3456-7890',
+        site_id: req.user.site_id || 'site-bib-02',
+        is_active: true,
+        is_approved: true,
+        email_mfa_enabled: false,
+        authenticator_mfa_enabled: false,
+        created_at: '2026-08-01T08:00:00.000Z'
+      };
+    }
+
+    const defaultSecret = 'JBSWY3DPEHPK3PXP';
+    const effectiveRole = profile.role || req.user.role || 'User';
+    const enrichedProfile = {
+      ...profile,
+      allowed_projects: getUserAllowedProjects(req.user.id, effectiveRole),
+      totp_secret: profile.totp_secret || defaultSecret,
+      otp_auth_url: `otpauth://totp/Digitech%20IMS:${encodeURIComponent(profile.email || req.user.email)}?secret=${profile.totp_secret || defaultSecret}&issuer=Digitech%20IMS`
+    };
+
+    return sendSuccess(res, enrichedProfile, 'Profil pengguna aktif.');
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PUT /api/users/profile — Update current user profile
+router.put('/profile', requireAuth, async (req, res, next) => {
+  try {
+    const { full_name, phone, department, company } = req.body;
+    if (!full_name) {
+      throw new AppError('Nama lengkap wajib diisi.', 400, 'VALIDATION_FAILED');
+    }
+
+    const updates = {
+      full_name: full_name.trim(),
+      phone: phone || '',
+      department: department || '',
+      company: company || 'DIGITECH'
+    };
+
+    try {
+      await supabase
+        .from('user_profiles')
+        .update(updates)
+        .eq('id', req.user.id);
+    } catch {}
+
+    const updatedUser = {
+      ...req.user,
+      ...updates
+    };
+
+    if (req.user?.email) {
+      sendAccountSettingsChangeEmail(
+        req.user.email,
+        req.user.full_name || full_name,
+        'Pembaruan Data Diri Profil Akun',
+        `Nama: ${full_name}, Departemen: ${department || '-'}`
+      ).catch(e => console.warn('[Users] Email alert error:', e.message));
+    }
+
+    return sendSuccess(res, updatedUser, 'Data diri profil akun berhasil diperbarui.');
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/users/mfa/email — Enable/Disable Email MFA
+router.post('/mfa/email', requireAuth, async (req, res, next) => {
+  try {
+    const { enabled } = req.body;
+    const isEnabled = Boolean(enabled);
+
+    try {
+      await supabase
+        .from('user_profiles')
+        .update({ email_mfa_enabled: isEnabled })
+        .eq('id', req.user.id);
+    } catch {}
+
+    if (req.user?.email) {
+      sendAccountSettingsChangeEmail(
+        req.user.email,
+        req.user.full_name,
+        'Pengaturan Verifikasi Email (MFA)',
+        isEnabled ? 'MFA Email telah diaktifkan' : 'MFA Email telah dinonaktifkan'
+      ).catch(e => console.warn('[Users] Email alert error:', e.message));
+    }
+
+    return sendSuccess(
+      res,
+      { email_mfa_enabled: isEnabled, email: req.user.email },
+      isEnabled
+        ? 'MFA via Email berhasil diaktifkan. Kode OTP akan dikirim ke email saat login baru.'
+        : 'MFA via Email telah dinonaktifkan.'
+    );
+  } catch (err) {
+    next(err);
+  }
+});
+
+// In-memory signature cache for resilient fallback across demo users
+const USER_SIGNATURES = {};
+
+// GET /api/users/signature — Get currently logged in user's saved signature
+router.get('/signature', requireAuth, async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+    let signature = USER_SIGNATURES[userId] || null;
+
+    try {
+      const { data } = await supabase
+        .from('user_profiles')
+        .select('signature_image')
+        .eq('id', userId)
+        .maybeSingle();
+      if (data?.signature_image) {
+        signature = data.signature_image;
+      }
+    } catch {}
+
+    return sendSuccess(res, { signature }, 'Tanda tangan pengguna berhasil diambil.');
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/users/signature — Save / update user's extracted signature
+router.post('/signature', requireAuth, async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+    const { signature } = req.body;
+    if (!signature) {
+      throw new AppError('Data tanda tangan tidak boleh kosong.', 400, 'VALIDATION_FAILED');
+    }
+
+    USER_SIGNATURES[userId] = signature;
+
+    try {
+      await supabase
+        .from('user_profiles')
+        .update({ signature_image: signature, updated_at: new Date().toISOString() })
+        .eq('id', userId);
+    } catch (e) {
+      console.warn('[Users] Supabase update signature error:', e.message);
+    }
+
+    return sendSuccess(res, { signature }, 'Tanda tangan digital berhasil disimpan di profil akun.');
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/users/mfa/status — Cek status MFA akun saat ini
+router.get('/mfa/status', requireAuth, async (req, res, next) => {
+  try {
+    let profile = null;
+    try {
+      const { data } = await supabase
+        .from('user_profiles')
+        .select('email_mfa_enabled, authenticator_mfa_enabled, totp_secret')
+        .eq('id', req.user.id)
+        .maybeSingle();
+      if (data) profile = data;
+    } catch {}
+
+    const isEmailMfa = Boolean(profile?.email_mfa_enabled);
+    const isAuthMfa = Boolean(profile?.authenticator_mfa_enabled);
+    const secretKey = profile?.totp_secret || 'JBSWY3DPEHPK3PXP';
+    const otpAuthUrl = generateOtpAuthUrl(req.user.email, secretKey);
+
+    return sendSuccess(res, {
+      email_mfa_enabled: isEmailMfa,
+      authenticator_mfa_enabled: isAuthMfa,
+      secretKey,
+      otpAuthUrl,
+      email: req.user.email
+    }, 'Status keamanan MFA akun.');
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/users/mfa/generate-secret — Generate secret baru untuk scan Google Authenticator
+router.post('/mfa/generate-secret', requireAuth, async (req, res, next) => {
+  try {
+    const newSecret = generateTotpSecret();
+    const otpAuthUrl = generateOtpAuthUrl(req.user.email, newSecret);
+    return sendSuccess(res, {
+      secretKey: newSecret,
+      otpAuthUrl
+    }, 'Secret Google Authenticator baru berhasil dibuat.');
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/users/mfa/authenticator — Enable/Disable Google Authenticator (TOTP)
+router.post('/mfa/authenticator', requireAuth, async (req, res, next) => {
+  try {
+    const { enabled, code, secret } = req.body;
+    const isEnabled = Boolean(enabled);
+    const secretKey = secret || 'JBSWY3DPEHPK3PXP'; // Base32 TOTP secret
+
+    let backupCodes = null;
+
+    if (isEnabled) {
+      if (!code || !verifyTotp(secretKey, code)) {
+        throw new AppError(
+          'Kode verifikasi Authenticator 6-digit tidak valid atau telah kedaluwarsa. Pastikan jam pada smartphone Anda sinkron otomatis.',
+          400,
+          'INVALID_TOTP'
+        );
+      }
+      backupCodes = generateBackupCodes(8);
+    }
+
+    const otpAuthUrl = generateOtpAuthUrl(req.user.email, secretKey);
+
+    try {
+      await supabase
+        .from('user_profiles')
+        .update({
+          authenticator_mfa_enabled: isEnabled,
+          totp_secret: isEnabled ? secretKey : null
+        })
+        .eq('id', req.user.id);
+    } catch {}
+
+    if (req.user?.email) {
+      sendAccountSettingsChangeEmail(
+        req.user.email,
+        req.user.full_name,
+        'Pengaturan Aplikasi Authenticator (Google / TOTP)',
+        isEnabled ? 'Aplikasi Authenticator telah berhasil dihubungkan dan diaktifkan' : 'Aplikasi Authenticator telah dinonaktifkan'
+      ).catch(e => console.warn('[Users] Email alert error:', e.message));
+    }
+
+    return sendSuccess(
+      res,
+      {
+        authenticator_mfa_enabled: isEnabled,
+        secretKey,
+        otpAuthUrl,
+        backupCodes
+      },
+      isEnabled
+        ? 'MFA dengan Aplikasi Authenticator (Google/Authy) berhasil diverifikasi dan aktif.'
+        : 'MFA dengan Aplikasi Authenticator telah dinonaktifkan.'
+    );
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PUT /api/users/change-password — Update password
+router.put('/change-password', requireAuth, async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    if (!newPassword || newPassword.length < 6) {
+      throw new AppError('Password baru harus minimal 6 karakter.', 400, 'VALIDATION_FAILED');
+    }
+
+    if (req.user?.email) {
+      sendAccountSettingsChangeEmail(
+        req.user.email,
+        req.user.full_name,
+        'Penggantian Kata Sandi Akun',
+        'Kata sandi login Anda telah berhasil diperbarui secara aman.'
+      ).catch(e => console.warn('[Users] Email alert error:', e.message));
+    }
+
+    return sendSuccess(res, { success: true }, 'Password akun berhasil diperbarui secara aman.');
+  } catch (err) {
+    next(err);
+  }
+});
+
 // GET /api/users/:id
 router.get('/:id', requireAuth, superadminOnly, async (req, res, next) => {
   try {
@@ -288,305 +587,6 @@ router.put('/:id/projects', requireAuth, superadminOnly, async (req, res, next) 
       { id, allowed_projects: updatedProjects },
       `Hak otoritas project untuk pengguna ${id} berhasil diperbarui.`
     );
-  } catch (err) {
-    next(err);
-  }
-});
-
-// GET /api/users/me â€” Get profile of currently authenticated user with MFA info & project authorities
-router.get('/me', requireAuth, async (req, res, next) => {
-  try {
-    let profile = null;
-    try {
-      const { data, error } = await supabase
-        .from('user_profiles')
-        .select('*')
-        .eq('id', req.user.id)
-        .maybeSingle();
-      if (!error && data) profile = data;
-    } catch {}
-
-    if (!profile) {
-      profile = {
-        id: req.user.id,
-        email: req.user.email,
-        full_name: req.user.full_name || 'Pengguna Digitech',
-        role: req.user.role || 'User',
-        company: 'DIGITECH',
-        department: req.user.department || 'Operasional Site',
-        phone: req.user.phone || '+62 812-3456-7890',
-        site_id: req.user.site_id || 'site-bib-02',
-        is_active: true,
-        is_approved: true,
-        email_mfa_enabled: false,
-        authenticator_mfa_enabled: false,
-        created_at: '2026-08-01T08:00:00.000Z'
-      };
-    }
-
-    const defaultSecret = 'JBSWY3DPEHPK3PXP';
-    const effectiveRole = profile.role || req.user.role || 'User';
-    const enrichedProfile = {
-      ...profile,
-      allowed_projects: getUserAllowedProjects(req.user.id, effectiveRole),
-      totp_secret: profile.totp_secret || defaultSecret,
-      otp_auth_url: `otpauth://totp/Digitech%20IMS:${encodeURIComponent(profile.email || req.user.email)}?secret=${profile.totp_secret || defaultSecret}&issuer=Digitech%20IMS`
-    };
-
-    return sendSuccess(res, enrichedProfile, 'Profil pengguna aktif.');
-  } catch (err) {
-    next(err);
-  }
-});
-
-// PUT /api/users/profile â€” Update current user profile
-router.put('/profile', requireAuth, async (req, res, next) => {
-  try {
-    const { full_name, phone, department, company } = req.body;
-    if (!full_name) {
-      throw new AppError('Nama lengkap wajib diisi.', 400, 'VALIDATION_FAILED');
-    }
-
-    const updates = {
-      full_name: full_name.trim(),
-      phone: phone || '',
-      department: department || '',
-      company: company || 'DIGITECH'
-    };
-
-    try {
-      await supabase
-        .from('user_profiles')
-        .update(updates)
-        .eq('id', req.user.id);
-    } catch {}
-
-    const updatedUser = {
-      ...req.user,
-      ...updates
-    };
-
-    if (req.user?.email) {
-      sendAccountSettingsChangeEmail(
-        req.user.email,
-        req.user.full_name || full_name,
-        'Pembaruan Data Diri Profil Akun',
-        `Nama: ${full_name}, Departemen: ${department || '-'}`
-      ).catch(e => console.warn('[Users] Email alert error:', e.message));
-    }
-
-    return sendSuccess(res, updatedUser, 'Data diri profil akun berhasil diperbarui.');
-  } catch (err) {
-    next(err);
-  }
-});
-
-// POST /api/users/mfa/email â€” Enable/Disable Email MFA
-router.post('/mfa/email', requireAuth, async (req, res, next) => {
-  try {
-    const { enabled } = req.body;
-    const isEnabled = Boolean(enabled);
-
-    try {
-      await supabase
-        .from('user_profiles')
-        .update({ email_mfa_enabled: isEnabled })
-        .eq('id', req.user.id);
-    } catch {}
-
-    if (req.user?.email) {
-      sendAccountSettingsChangeEmail(
-        req.user.email,
-        req.user.full_name,
-        'Pengaturan Verifikasi Email (MFA)',
-        isEnabled ? 'MFA Email telah diaktifkan' : 'MFA Email telah dinonaktifkan'
-      ).catch(e => console.warn('[Users] Email alert error:', e.message));
-    }
-
-    return sendSuccess(
-      res,
-      { email_mfa_enabled: isEnabled, email: req.user.email },
-      isEnabled
-        ? 'MFA via Email berhasil diaktifkan. Kode OTP akan dikirim ke email saat login baru.'
-        : 'MFA via Email telah dinonaktifkan.'
-    );
-  } catch (err) {
-    next(err);
-  }
-});
-
-// In-memory signature cache for resilient fallback across demo users
-const USER_SIGNATURES = {};
-
-// GET /api/users/signature â€” Get currently logged in user's saved signature
-router.get('/signature', requireAuth, async (req, res, next) => {
-  try {
-    const userId = req.user.id;
-    let signature = USER_SIGNATURES[userId] || null;
-
-    try {
-      const { data } = await supabase
-        .from('user_profiles')
-        .select('signature_image')
-        .eq('id', userId)
-        .maybeSingle();
-      if (data?.signature_image) {
-        signature = data.signature_image;
-      }
-    } catch {}
-
-    return sendSuccess(res, { signature }, 'Tanda tangan pengguna berhasil diambil.');
-  } catch (err) {
-    next(err);
-  }
-});
-
-// POST /api/users/signature â€” Save / update user's extracted signature
-router.post('/signature', requireAuth, async (req, res, next) => {
-  try {
-    const userId = req.user.id;
-    const { signature } = req.body;
-    if (!signature) {
-      throw new AppError('Data tanda tangan tidak boleh kosong.', 400, 'VALIDATION_FAILED');
-    }
-
-    USER_SIGNATURES[userId] = signature;
-
-    try {
-      await supabase
-        .from('user_profiles')
-        .update({ signature_image: signature, updated_at: new Date().toISOString() })
-        .eq('id', userId);
-    } catch (e) {
-      console.warn('[Users] Supabase update signature error:', e.message);
-    }
-
-    return sendSuccess(res, { signature }, 'Tanda tangan digital berhasil disimpan di profil akun.');
-  } catch (err) {
-    next(err);
-  }
-});
-
-// GET /api/users/mfa/status â€” Cek status MFA akun saat ini
-router.get('/mfa/status', requireAuth, async (req, res, next) => {
-  try {
-    let profile = null;
-    try {
-      const { data } = await supabase
-        .from('user_profiles')
-        .select('email_mfa_enabled, authenticator_mfa_enabled, totp_secret')
-        .eq('id', req.user.id)
-        .maybeSingle();
-      if (data) profile = data;
-    } catch {}
-
-    const isEmailMfa = Boolean(profile?.email_mfa_enabled);
-    const isAuthMfa = Boolean(profile?.authenticator_mfa_enabled);
-    const secretKey = profile?.totp_secret || 'JBSWY3DPEHPK3PXP';
-    const otpAuthUrl = generateOtpAuthUrl(req.user.email, secretKey);
-
-    return sendSuccess(res, {
-      email_mfa_enabled: isEmailMfa,
-      authenticator_mfa_enabled: isAuthMfa,
-      secretKey,
-      otpAuthUrl,
-      email: req.user.email
-    }, 'Status keamanan MFA akun.');
-  } catch (err) {
-    next(err);
-  }
-});
-
-// POST /api/users/mfa/generate-secret â€” Generate secret baru untuk scan Google Authenticator
-router.post('/mfa/generate-secret', requireAuth, async (req, res, next) => {
-  try {
-    const newSecret = generateTotpSecret();
-    const otpAuthUrl = generateOtpAuthUrl(req.user.email, newSecret);
-    return sendSuccess(res, {
-      secretKey: newSecret,
-      otpAuthUrl
-    }, 'Secret Google Authenticator baru berhasil dibuat.');
-  } catch (err) {
-    next(err);
-  }
-});
-
-// POST /api/users/mfa/authenticator â€” Enable/Disable Google Authenticator (TOTP)
-router.post('/mfa/authenticator', requireAuth, async (req, res, next) => {
-  try {
-    const { enabled, code, secret } = req.body;
-    const isEnabled = Boolean(enabled);
-    const secretKey = secret || 'JBSWY3DPEHPK3PXP'; // Base32 TOTP secret
-
-    let backupCodes = null;
-
-    if (isEnabled) {
-      if (!code || !verifyTotp(secretKey, code)) {
-        throw new AppError(
-          'Kode verifikasi Authenticator 6-digit tidak valid atau telah kedaluwarsa. Pastikan jam pada smartphone Anda sinkron otomatis.',
-          400,
-          'INVALID_TOTP'
-        );
-      }
-      backupCodes = generateBackupCodes(8);
-    }
-
-    const otpAuthUrl = generateOtpAuthUrl(req.user.email, secretKey);
-
-    try {
-      await supabase
-        .from('user_profiles')
-        .update({
-          authenticator_mfa_enabled: isEnabled,
-          totp_secret: isEnabled ? secretKey : null
-        })
-        .eq('id', req.user.id);
-    } catch {}
-
-    if (req.user?.email) {
-      sendAccountSettingsChangeEmail(
-        req.user.email,
-        req.user.full_name,
-        'Pengaturan Aplikasi Authenticator (Google / TOTP)',
-        isEnabled ? 'Aplikasi Authenticator telah berhasil dihubungkan dan diaktifkan' : 'Aplikasi Authenticator telah dinonaktifkan'
-      ).catch(e => console.warn('[Users] Email alert error:', e.message));
-    }
-
-    return sendSuccess(
-      res,
-      {
-        authenticator_mfa_enabled: isEnabled,
-        secretKey,
-        otpAuthUrl,
-        backupCodes
-      },
-      isEnabled
-        ? 'MFA dengan Aplikasi Authenticator (Google/Authy) berhasil diverifikasi dan aktif.'
-        : 'MFA dengan Aplikasi Authenticator telah dinonaktifkan.'
-    );
-  } catch (err) {
-    next(err);
-  }
-});
-
-// PUT /api/users/change-password â€” Update password
-router.put('/change-password', requireAuth, async (req, res, next) => {
-  try {
-    const { currentPassword, newPassword } = req.body;
-    if (!newPassword || newPassword.length < 6) {
-      throw new AppError('Password baru harus minimal 6 karakter.', 400, 'VALIDATION_FAILED');
-    }
-
-    if (req.user?.email) {
-      sendAccountSettingsChangeEmail(
-        req.user.email,
-        req.user.full_name,
-        'Penggantian Kata Sandi Akun',
-        'Kata sandi login Anda telah berhasil diperbarui secara aman.'
-      ).catch(e => console.warn('[Users] Email alert error:', e.message));
-    }
-
-    return sendSuccess(res, { success: true }, 'Password akun berhasil diperbarui secara aman.');
   } catch (err) {
     next(err);
   }

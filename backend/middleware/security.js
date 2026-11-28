@@ -2,9 +2,9 @@
  * security.js — Middleware Keamanan Terpusat Digitech IMS
  *
  * Proteksi yang diimplementasikan:
- * 1. Rate Limiting Global  — maks 200 req/menit per IP
+ * 1. Rate Limiting Global  — maks 600 req/menit per IP
  * 2. Brute Force Login     — maks 5 percobaan gagal / 15 menit, lalu 30 menit lockout
- * 3. Strict Rate Limit API — maks 60 req/menit untuk endpoint sensitif
+ * 3. Strict Rate Limit API — maks 180 req/menit untuk endpoint sensitif
  * 4. XSS / SQL Injection Detection — blokir payload berbahaya di body
  * 5. Attack Logging        — catat semua percobaan serangan
  */
@@ -29,7 +29,7 @@ if (cleanupTimer && cleanupTimer.unref) cleanupTimer.unref();
 // ─── 1. GLOBAL RATE LIMITER ────────────────────────────────────────────────
 export const globalRateLimit = rateLimit({
   windowMs: 1 * 60 * 1000,
-  max: 200,
+  max: 600,
   standardHeaders: true,
   legacyHeaders: false,
   skip: (req) => !req.path.startsWith('/api'),
@@ -50,7 +50,7 @@ export const globalRateLimit = rateLimit({
 // ─── 2. STRICT RATE LIMITER (endpoint sensitif) ────────────────────────────
 export const strictRateLimit = rateLimit({
   windowMs: 1 * 60 * 1000,
-  max: 60,
+  max: 180,
   standardHeaders: true,
   legacyHeaders: false,
   handler: (req, res) => {

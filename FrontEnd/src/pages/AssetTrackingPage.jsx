@@ -129,7 +129,7 @@ export default function AssetTrackingPage() {
       try {
         const [sitesRes, toolsRes] = await Promise.all([
           api.get('/sites'),
-          api.get('/tools/loans').catch(() => ({ data: { data: [] } }))
+          isSuperadmin ? Promise.resolve({ data: { data: [] } }) : api.get('/tools/loans').catch(() => ({ data: { data: [] } }))
         ]);
         const rawSites = sitesRes.data?.data || [];
         if (Array.isArray(rawSites) && rawSites.length > 0) {
@@ -367,7 +367,7 @@ export default function AssetTrackingPage() {
         </div>
 
         {!isCurrentProjectLocked && (
-          <div className="flex flex-wrap items-center justify-end gap-2 ml-auto shrink-0">
+          <div className="flex flex-wrap items-center justify-start lg:justify-end gap-2 w-full lg:w-auto lg:ml-auto">
             <button
               type="button"
               onClick={() => navigate(`/tools?project=${selectedProjectId}`)}
@@ -430,8 +430,8 @@ export default function AssetTrackingPage() {
           {/* ── 2. Layer Filter & Satellite Switcher Strip ── */}
       <div className="bg-white border border-slate-200 rounded-2xl p-3 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs font-semibold">
         {/* Layer Switches: Satelit HD vs Hybrid vs Streets */}
-        <div className="flex items-center gap-2">
-          <span className="text-slate-500 font-mono text-[11px] uppercase mr-1">Tampilan Peta:</span>
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <span className="text-slate-500 font-mono text-[11px] uppercase mr-1 w-full sm:w-auto">Tampilan Peta:</span>
           <button
             type="button"
             onClick={() => setMapLayer('satellite')}
@@ -467,8 +467,8 @@ export default function AssetTrackingPage() {
           </button>
         </div>
 
-        {/* Visibility Toggles for All Warehouses, Assets, and Boundaries — Pushed to right edge */}
-        <div className="flex flex-wrap items-center justify-end gap-2 ml-auto shrink-0">
+        {/* Visibility Toggles for All Warehouses, Assets, and Boundaries */}
+        <div className="flex flex-wrap items-center justify-start lg:justify-end gap-2 w-full lg:w-auto lg:ml-auto">
           <label className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 cursor-pointer hover:bg-slate-100">
             <input
               type="checkbox"

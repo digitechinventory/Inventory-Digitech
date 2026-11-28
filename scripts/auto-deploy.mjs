@@ -79,7 +79,7 @@ async function runAutoDeploy() {
 
   const manifest = {
     application: 'DIGITECH Inventory Management System (IMS)',
-    version: '2.0.0',
+    version: '1.0.0',
     deploymentId: `DGT-DEP-${dateStr}`,
     timestamp: new Date().toISOString(),
     git: {

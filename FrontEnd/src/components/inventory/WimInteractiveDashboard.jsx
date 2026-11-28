@@ -926,7 +926,7 @@ export default function WimInteractiveDashboard({ onOpenDocuments, onOpenMos }) 
               </select>
             </div>
 
-            <div className="flex items-center gap-3 ml-auto">
+            <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2.5 w-full sm:w-auto sm:ml-auto">
               <div className="text-xs text-slate-500 font-medium">
                 Ditemukan <span className="font-bold text-slate-800">{compPagination.total}</span> komponen
               </div>

@@ -79,6 +79,7 @@ export default function AiSiteSearchDetectorModal({ isOpen, onClose, initialTab 
 
   // Execute in-site search when query or category changes
   useEffect(() => {
+    if (!isOpen) return;
     let active = true;
     const execute = async () => {
       if (!searchEngine.isLoaded) {

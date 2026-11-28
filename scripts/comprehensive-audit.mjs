@@ -1,5 +1,5 @@
 /**
- * DIGITECH IMS - Comprehensive Continuous Audit Automation Suite (v2.1)
+ * DIGITECH IMS - Comprehensive Continuous Audit Automation Suite (v1.0)
  * Evaluates Full-Stack Web Security, Login Rules, Profile Security, TOTP Authenticator,
  * RBAC Controls, Project Inventory, MOS Workflow, Warehouse Ledger, Stock Opname,
  * Tool Tracking, Site Agendas, WAF Defense, and Frontend Production Build.
@@ -28,7 +28,7 @@ const auditResults = {
   timestamp: new Date().toISOString(),
   environment: process.env.NODE_ENV || 'development',
   platform: 'Digital and Technology Solutions (DigiTech) Division — Golden Energy Mines (GEMS) IMS',
-  version: '2.2.0-final',
+  version: '1.0.0',
   summary: {
     totalChecks: 0,
     passed: 0,
@@ -798,7 +798,7 @@ ${renderCat('frontendBuild')}
 // ─── MAIN EXECUTION ─────────────────────────────────────────────────────
 async function run() {
   console.log('======================================================');
-  console.log(' DIGITECH IMS - CONTINUOUS AUTOMATED AUDIT SUITE v2.1');
+  console.log(' DIGITECH IMS - CONTINUOUS AUTOMATED AUDIT SUITE v1.0');
   console.log(` Time: ${new Date().toISOString()}`);
   console.log('======================================================');
 
