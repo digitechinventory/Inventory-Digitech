@@ -77,3 +77,7 @@ Thumbs.db
 *.sw?
 *.local
 backup_*.json
+
+# Handover packages & archives
+*.zip
+handover-gdrive/
