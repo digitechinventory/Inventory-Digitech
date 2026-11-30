@@ -16,10 +16,16 @@ router.get('/', requireAuth, superadminOnly, async (req, res, next) => {
     const { month, category, status } = req.query;
     let query = supabase.from('agendas').select('*').order('date', { ascending: true }).order('start_time', { ascending: true });
 
-    if (month) {
-      // month format: YYYY-MM
-      const startDate = `${month}-01`;
-      const endDate = `${month}-31`;
+    let startDate = null;
+    let endDate = null;
+    if (month && /^\d{4}-\d{2}$/.test(String(month))) {
+      // month format: YYYY-MM — compute actual last day (28/29/30/31) for PostgreSQL DATE range
+      const [yr, mo] = String(month).split('-').map(Number);
+      const lastDay = (yr && mo >= 1 && mo <= 12)
+        ? new Date(Date.UTC(yr, mo, 0)).getUTCDate()
+        : 31;
+      startDate = `${month}-01`;
+      endDate = `${month}-${String(lastDay).padStart(2, '0')}`;
       query = query.gte('date', startDate).lte('date', endDate);
     }
 
@@ -38,8 +44,8 @@ router.get('/', requireAuth, superadminOnly, async (req, res, next) => {
       if (localDb.isConnected()) {
         let sql = 'SELECT * FROM agendas WHERE 1=1';
         const params = [];
-        if (month) {
-          params.push(`${month}-01`, `${month}-31`);
+        if (startDate && endDate) {
+          params.push(startDate, endDate);
           sql += ` AND date >= $${params.length - 1} AND date <= $${params.length}`;
         }
         if (category && category !== 'ALL') {
