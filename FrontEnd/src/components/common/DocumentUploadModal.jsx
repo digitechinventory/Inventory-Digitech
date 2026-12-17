@@ -34,6 +34,78 @@ import {
   RotateCcw
 } from 'lucide-react';
 import api from '../../api/client.js';
+import * as pdfjsLib from 'pdfjs-dist';
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+
+async function compressImageDataUrl(dataUrl, maxDimension = 1600, quality = 0.85) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const isLandscape = img.width >= img.height;
+      let targetW = img.width;
+      let targetH = img.height;
+      if (Math.max(targetW, targetH) > maxDimension) {
+        const scale = maxDimension / Math.max(targetW, targetH);
+        targetW = Math.round(targetW * scale);
+        targetH = Math.round(targetH * scale);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, targetW, targetH);
+      ctx.drawImage(img, 0, 0, targetW, targetH);
+      resolve({
+        width: targetW,
+        height: targetH,
+        is_landscape: isLandscape,
+        image_data: canvas.toDataURL('image/jpeg', quality)
+      });
+    };
+    img.onerror = () => resolve(null);
+    img.src = dataUrl;
+  });
+}
+
+async function convertPdfInBrowser(file, maxPages = 8) {
+  const arrayBuffer = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  const totalToRender = Math.min(pdf.numPages || 1, maxPages);
+  const pages = [];
+  let firstOrientation = 'landscape';
+
+  for (let i = 1; i <= totalToRender; i++) {
+    const page = await pdf.getPage(i);
+    const viewportBase = page.getViewport({ scale: 1 });
+    const targetScale = Math.min(2.0, Math.max(1.1, 1400 / Math.max(viewportBase.width, viewportBase.height)));
+    const viewport = page.getViewport({ scale: targetScale });
+
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(viewport.width);
+    canvas.height = Math.round(viewport.height);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    await page.render({ canvasContext: ctx, viewport }).promise;
+    const isLandscape = canvas.width >= canvas.height;
+    if (i === 1) {
+      firstOrientation = isLandscape ? 'landscape' : 'portrait';
+    }
+    pages.push({
+      page_index: i - 1,
+      width: canvas.width,
+      height: canvas.height,
+      is_landscape: isLandscape,
+      image_data: canvas.toDataURL('image/jpeg', 0.84)
+    });
+  }
+
+  return { pages, orientation: firstOrientation };
+}
 
 /**
  * Standard Presets for quick autofill
@@ -364,53 +436,59 @@ export default function DocumentUploadModal({
 
     try {
       if (isPdf) {
-        const reader = new FileReader();
-        reader.onload = async () => {
-          try {
-            const base64Pdf = reader.result;
-            const res = await api.post('/mos/convert-pdf', {
-              pdf: base64Pdf,
-              max_pages: 8
-            });
-
-            const data = res.data?.data;
-            if (data?.pages?.length > 0) {
-              setConvertedPages(data.pages);
-              setOrientation(data.orientation || 'landscape');
-            } else {
-              throw new Error('Tidak ada halaman PDF yang berhasil diekstrak.');
-            }
-          } catch (err) {
-            setErrorMsg(err.response?.data?.error?.message || err.message || 'Gagal memproses PDF lokal.');
-          } finally {
-            setLoading(false);
+        try {
+          const browserResult = await convertPdfInBrowser(file, 8);
+          if (browserResult?.pages?.length > 0) {
+            setConvertedPages(browserResult.pages);
+            setOrientation(browserResult.orientation || 'landscape');
+          } else {
+            throw new Error('Tidak ada halaman PDF yang berhasil diekstrak.');
           }
-        };
-        reader.readAsDataURL(file);
+        } catch (browserErr) {
+          // Fallback to server converter if browser PDF.js worker fails
+          const base64Pdf = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(new Error('Gagal membaca file PDF.'));
+            reader.readAsDataURL(file);
+          });
+          const res = await api.post('/mos/convert-pdf', {
+            pdf: base64Pdf,
+            max_pages: 8
+          });
+          const data = res.data?.data;
+          if (data?.pages?.length > 0) {
+            setConvertedPages(data.pages);
+            setOrientation(data.orientation || 'landscape');
+          } else {
+            throw browserErr;
+          }
+        }
       } else {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const img = new Image();
-          img.onload = () => {
-            const isLandscape = img.width >= img.height;
-            setOrientation(isLandscape ? 'landscape' : 'portrait');
-            setConvertedPages([
-              {
-                page_index: 0,
-                width: img.width,
-                height: img.height,
-                is_landscape: isLandscape,
-                image_data: reader.result
-              }
-            ]);
-            setLoading(false);
-          };
-          img.src = reader.result;
-        };
-        reader.readAsDataURL(file);
+        const rawDataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
+          reader.readAsDataURL(file);
+        });
+        const compressed = await compressImageDataUrl(rawDataUrl, 1600, 0.85);
+        if (!compressed) {
+          throw new Error('Format gambar tidak dapat dibaca.');
+        }
+        setOrientation(compressed.is_landscape ? 'landscape' : 'portrait');
+        setConvertedPages([
+          {
+            page_index: 0,
+            width: compressed.width,
+            height: compressed.height,
+            is_landscape: compressed.is_landscape,
+            image_data: compressed.image_data
+          }
+        ]);
       }
     } catch (err) {
-      setErrorMsg('Gagal membaca file: ' + err.message);
+      setErrorMsg(err.response?.data?.error?.message || err.message || 'Gagal membaca file.');
+    } finally {
       setLoading(false);
     }
   };

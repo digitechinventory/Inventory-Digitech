@@ -223,15 +223,23 @@ export function xssInjectionGuard(req, res, next) {
         const result = {};
         for (const [k, v] of Object.entries(obj)) {
           if (typeof v === 'string') {
+            const lowerKey = k.toLowerCase();
             if (
               v.startsWith('data:image/') ||
-              k.toLowerCase().includes('signature') ||
+              v.startsWith('data:application/pdf') ||
+              v.startsWith('data:application/octet-stream') ||
+              lowerKey.includes('signature') ||
+              lowerKey === 'file_data' ||
+              lowerKey === 'image_data' ||
+              lowerKey === 'photo_attachment_url' ||
               (v.length > 300 && /^[A-Za-z0-9+/=_-]+$/.test(v))
             ) {
               result[k] = '[BASE64_DATA]';
             } else {
               result[k] = v;
             }
+          } else if (k.toLowerCase() === 'pages' && Array.isArray(v)) {
+            result[k] = `[${v.length}_PAGES]`;
           } else if (typeof v === 'object' && v !== null) {
             result[k] = sanitizeObj(v);
           } else {

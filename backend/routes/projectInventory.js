@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { supabase } from '../services/supabase.js';
+import { supabaseAdmin as supabase } from '../services/supabase.js';
 import localDb from '../services/localDb.js';
 import {
   ensureProjectDatasetsLoaded,
@@ -1077,7 +1078,9 @@ router.post('/documents', requireAuth, (req, res) => {
   if (file_data && file_attachment) {
     try {
       const safeName = `${Date.now()}_${file_attachment.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-      const uploadsDir = path.join(__dirname, '..', 'uploads', 'documents');
+      const uploadsDir = process.env.VERCEL
+        ? path.join(os.tmpdir(), 'digitech-uploads', 'documents')
+        : path.join(__dirname, '..', 'uploads', 'documents');
       if (!fs.existsSync(uploadsDir)) {
         fs.mkdirSync(uploadsDir, { recursive: true });
       }
@@ -1143,7 +1146,9 @@ router.post('/documents/:id/attachment', requireAuth, async (req, res, next) => 
     if (file_data && file_name) {
       try {
         const safeName = `${Date.now()}_${file_name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-        const uploadsDir = path.join(__dirname, '..', 'uploads', 'documents');
+        const uploadsDir = process.env.VERCEL
+          ? path.join(os.tmpdir(), 'digitech-uploads', 'documents')
+          : path.join(__dirname, '..', 'uploads', 'documents');
         if (!fs.existsSync(uploadsDir)) {
           fs.mkdirSync(uploadsDir, { recursive: true });
         }

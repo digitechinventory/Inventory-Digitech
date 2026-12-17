@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { supabase } from '../services/supabase.js';
+import { supabaseAdmin as supabase } from '../services/supabase.js';
 import localDb from '../services/localDb.js';
 import { ensureProjectDatasetsLoaded } from '../services/projectDataService.js';
 import { requireAuth, optionalAuth } from '../middleware/auth.js';
@@ -9,6 +9,16 @@ import { sendSuccess, sendCreated } from '../middleware/responseHandler.js';
 import { AppError } from '../middleware/errorHandler.js';
 
 const router = Router();
+
+async function clearInventoryCache() {
+  const keys = [
+    'inventory:all:all:',
+    'inventory:wh-01:all:',
+    'inventory:wh-02:all:',
+    'inventory:wh-03:all:'
+  ];
+  await Promise.all(keys.map(k => cacheDel(k).catch(() => {})));
+}
 
 // GET /api/inventory
 router.get('/', optionalAuth, async (req, res, next) => {
@@ -350,7 +360,19 @@ router.post('/', requireAuth, adminOnly, async (req, res, next) => {
       .select()
       .maybeSingle();
 
-    await cacheDel('inventory:all:all:').catch(() => {});
+    if (error) {
+      console.warn('[Inventory] Supabase insert warning:', error.message);
+      if (localDb.isConnected()) {
+        await localDb.query(
+          `INSERT INTO inventory_items (id, sku, name, category, current_stock, min_threshold, unit, rack, warehouse_id, status, price, created_at)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+           ON CONFLICT (sku) DO NOTHING`,
+          [newItem.id, newItem.sku, newItem.name, newItem.category, newItem.current_stock, newItem.min_threshold, newItem.unit, newItem.rack, newItem.warehouse_id, newItem.status, newItem.price, newItem.created_at]
+        ).catch(() => {});
+      }
+    }
+
+    await clearInventoryCache();
     return sendCreated(res, (!error && data) ? data : newItem, 'Suku cadang berhasil ditambahkan ke katalog.');
   } catch (err) {
     next(err);
@@ -365,6 +387,7 @@ router.delete('/items/:sku', requireAuth, adminOnly, async (req, res, next) => {
     if (localDb.isConnected()) {
       await localDb.query('DELETE FROM inventory_items WHERE sku = $1', [sku]).catch(() => {});
     }
+    await clearInventoryCache();
     return sendSuccess(res, { sku }, 'Suku cadang berhasil dihapus dari katalog.');
   } catch (err) {
     next(err);
@@ -382,33 +405,66 @@ router.post('/items/bulk-delete', requireAuth, adminOnly, async (req, res, next)
     if (localDb.isConnected()) {
       await localDb.query('DELETE FROM inventory_items WHERE sku = ANY($1::text[])', [skus]).catch(() => {});
     }
+    await clearInventoryCache();
     return sendSuccess(res, { count: skus.length, skus }, `${skus.length} suku cadang berhasil dihapus dari katalog.`);
   } catch (err) {
     next(err);
   }
 });
 
-// PATCH /api/inventory/items/:sku
-router.patch('/items/:sku', requireAuth, adminOnly, async (req, res, next) => {
+// PATCH /api/inventory/items/:sku & PUT /api/inventory/:id (compatibility for modal edit)
+async function handleUpdateInventoryItem(req, res, next) {
   try {
-    const { sku } = req.params;
-    const { name, category, current_stock, min_threshold, unit, rack, price } = req.body;
+    const identifier = req.params.sku || req.params.id;
+    const { name, sku, category, current_stock, min_threshold, unit, rack, price, warehouse_id } = req.body;
 
     const updatePayload = {};
-    if (name !== undefined) updatePayload.name = name;
+    if (name !== undefined) updatePayload.name = String(name).trim();
+    if (sku !== undefined) updatePayload.sku = String(sku).trim().toUpperCase();
     if (category !== undefined) updatePayload.category = category;
     if (current_stock !== undefined) updatePayload.current_stock = Number(current_stock);
     if (min_threshold !== undefined) updatePayload.min_threshold = Number(min_threshold);
     if (unit !== undefined) updatePayload.unit = unit;
     if (rack !== undefined) updatePayload.rack = rack;
     if (price !== undefined) updatePayload.price = Number(price);
+    if (warehouse_id !== undefined) updatePayload.warehouse_id = warehouse_id;
 
-    await supabase.from('inventory_items').update(updatePayload).eq('sku', sku);
-    return sendSuccess(res, { sku, ...updatePayload }, 'Informasi suku cadang berhasil diperbarui.');
+    if (updatePayload.current_stock !== undefined && updatePayload.min_threshold !== undefined) {
+      updatePayload.status = updatePayload.current_stock <= updatePayload.min_threshold ? 'low_stock' : 'optimal';
+    }
+
+    const matchColumn = req.params.sku ? 'sku' : 'id';
+    let { data, error } = await supabase
+      .from('inventory_items')
+      .update(updatePayload)
+      .eq(matchColumn, identifier)
+      .select()
+      .maybeSingle();
+
+    if ((!data || error) && req.params.id && sku) {
+      const retry = await supabase
+        .from('inventory_items')
+        .update(updatePayload)
+        .eq('sku', String(sku).trim().toUpperCase())
+        .select()
+        .maybeSingle();
+      if (!retry.error && retry.data) {
+        data = retry.data;
+        error = null;
+      }
+    }
+
+    await clearInventoryCache();
+    return sendSuccess(res, data || { [matchColumn]: identifier, ...updatePayload }, 'Informasi suku cadang berhasil diperbarui.');
   } catch (err) {
     next(err);
   }
-});
+}
+
+router.patch('/items/:sku', requireAuth, adminOnly, handleUpdateInventoryItem);
+router.put('/items/:sku', requireAuth, adminOnly, handleUpdateInventoryItem);
+router.put('/:id', requireAuth, adminOnly, handleUpdateInventoryItem);
+router.patch('/:id', requireAuth, adminOnly, handleUpdateInventoryItem);
 
 // GET /api/inventory/warehouses
 router.get('/warehouses', async (req, res, next) => {

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import crypto from 'crypto';
-import { supabase } from '../services/supabase.js';
+import { supabaseAdmin as supabase } from '../services/supabase.js';
 import { requireAuth } from '../middleware/auth.js';
 import { adminOnly, superadminOnly } from '../middleware/rbac.js';
 import { sendSuccess, sendCreated } from '../middleware/responseHandler.js';

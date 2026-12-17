@@ -299,7 +299,7 @@ export default function AccountSettingsPage() {
           : 'MFA dengan Email telah dinonaktifkan.'
       });
     } catch (err) {
-      setMessage({ type: 'error', text: 'Gagal memperbarui pengaturan MFA Email.' });
+      setMessage({ type: 'error', text: err.response?.data?.error?.message || err.message || 'Gagal memperbarui pengaturan MFA Email.' });
     } finally {
       setSaving(false);
     }
@@ -345,7 +345,7 @@ export default function AccountSettingsPage() {
       setBackupCodes([]);
       setMessage({ type: 'success', text: 'MFA Aplikasi Authenticator dinonaktifkan.' });
     } catch (err) {
-      setMessage({ type: 'error', text: 'Gagal menonaktifkan Authenticator.' });
+      setMessage({ type: 'error', text: err.response?.data?.error?.message || err.message || 'Gagal menonaktifkan Authenticator.' });
     } finally {
       setSaving(false);
     }
@@ -392,7 +392,7 @@ export default function AccountSettingsPage() {
       setConfirmPassword('');
       setMessage({ type: 'success', text: 'Password akun Anda berhasil diperbarui.' });
     } catch (err) {
-      setMessage({ type: 'error', text: 'Gagal mengubah password.' });
+      setMessage({ type: 'error', text: err.response?.data?.error?.message || err.message || 'Gagal mengubah password.' });
     } finally {
       setSaving(false);
     }

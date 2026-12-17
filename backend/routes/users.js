@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import crypto from 'crypto';
-import { supabase } from '../services/supabase.js';
+import { supabaseAdmin as supabase } from '../services/supabase.js';
 import { requireAuth } from '../middleware/auth.js';
 import { adminOnly, superadminOnly } from '../middleware/rbac.js';
 import { cacheDel } from '../services/redis.js';
@@ -365,6 +365,16 @@ router.put('/change-password', requireAuth, async (req, res, next) => {
     const { currentPassword, newPassword } = req.body;
     if (!newPassword || newPassword.length < 6) {
       throw new AppError('Password baru harus minimal 6 karakter.', 400, 'VALIDATION_FAILED');
+    }
+
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(req.user.id || ''));
+    if (isUuid && supabase?.auth?.admin?.updateUserById) {
+      const { error: authUpdateErr } = await supabase.auth.admin.updateUserById(req.user.id, {
+        password: newPassword
+      });
+      if (authUpdateErr) {
+        console.warn('[Users] Supabase auth password update warning:', authUpdateErr.message);
+      }
     }
 
     if (req.user?.email) {
