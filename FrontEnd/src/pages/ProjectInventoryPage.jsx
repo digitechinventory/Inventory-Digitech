@@ -1212,9 +1212,6 @@ export default function ProjectInventoryPage() {
             </div>
 
             <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-100 text-red-700 text-xs font-mono font-bold uppercase tracking-wider">
-                <ShieldAlert className="w-3.5 h-3.5" /> Akses Otoritas Terbatas
-              </div>
               <h2 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
                 Akses Project {activeProject?.code || selectedProjectId} Terkunci
               </h2>

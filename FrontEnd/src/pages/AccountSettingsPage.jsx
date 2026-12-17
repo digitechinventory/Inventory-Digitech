@@ -487,10 +487,6 @@ export default function AccountSettingsPage() {
         <div className="absolute top-0 right-0 w-80 h-full bg-gradient-to-l from-blue-500/10 via-blue-500/5 to-transparent pointer-events-none rounded-r-3xl" />
 
         <div className="relative z-10 min-w-0">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-[10px] font-mono font-bold mb-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
-            <span>Profil Resmi &amp; Keamanan Terpusat</span>
-          </div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
             Pengaturan Akun &amp; Profil
           </h1>

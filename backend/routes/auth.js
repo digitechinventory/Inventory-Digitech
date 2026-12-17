@@ -163,7 +163,7 @@ router.post('/login', authRateLimit, bruteForceProtection, async (req, res, next
       });
 
       if (!authErr && authData?.user) {
-        const { data: p } = await supabase
+        const { data: p } = await supabaseAdmin
           .from('user_profiles')
           .select('*')
           .eq('id', authData.user.id)
@@ -177,7 +177,7 @@ router.post('/login', authRateLimit, bruteForceProtection, async (req, res, next
     // Fallback lookup if Supabase auth didn't return (e.g. dev/demo accounts or local PostgreSQL)
     if (!profile) {
       try {
-        const { data: p } = await supabase
+        const { data: p } = await supabaseAdmin
           .from('user_profiles')
           .select('*')
           .eq('email', cleanEmail)
@@ -191,7 +191,7 @@ router.post('/login', authRateLimit, bruteForceProtection, async (req, res, next
           ? cleanEmail.replace('arya-', '')
           : `arya-${cleanEmail}`;
         try {
-          const { data: pAlt } = await supabase
+          const { data: pAlt } = await supabaseAdmin
             .from('user_profiles')
             .select('*')
             .eq('email', altEmail)

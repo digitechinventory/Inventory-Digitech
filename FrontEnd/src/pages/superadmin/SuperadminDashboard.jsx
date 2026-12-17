@@ -136,7 +136,7 @@ export default function SuperadminDashboard() {
         />
 
         <ParallelogramCard
-          title="ANTEAN AKTIVASI AKUN"
+          title="ANTREAN AKTIVASI AKUN"
           value={String(pendingUsersCount).padStart(2, '0')}
           unit="USER"
           subtitle="Pendaftar Baru Butuh Review"

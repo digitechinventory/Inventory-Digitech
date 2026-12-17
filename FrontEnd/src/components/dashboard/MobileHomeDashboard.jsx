@@ -110,15 +110,7 @@ export default function MobileHomeDashboard() {
       {/* ── Top Header Section (Kata Penyapa & Quick Action Buttons) ── */}
       <div className="flex items-center justify-between px-1 pt-1 pb-1">
         <div>
-          <div className="flex items-center gap-1.5">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider font-mono">
-              {getGreeting()},
-            </span>
-            <span className="text-[9.5px] font-mono font-bold text-red-700 bg-red-50 border border-red-200 px-1.5 py-0.2 rounded">
-              {normalizedRole}
-            </span>
-          </div>
-          <h1 className="text-xl font-black text-slate-900 tracking-tight leading-none mt-1">
+          <h1 className="text-xl font-black text-slate-900 tracking-tight leading-none">
             Halo, <span className="text-red-600">{firstName}</span>
           </h1>
           <p className="text-[10.5px] font-medium text-slate-500 mt-0.5">

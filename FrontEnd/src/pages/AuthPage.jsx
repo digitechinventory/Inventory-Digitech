@@ -30,6 +30,8 @@ export default function AuthPage() {
   const { login, register, verify2FA, resendEmailOtp } = useAuth();
   const { addToast } = useToast();
   const iframeRef = useRef(null);
+  const emailInputRef = useRef(null);
+  const passwordInputRef = useRef(null);
 
   // Active mode: 'login' | 'register' (swipes horizontally, no 3D flip)
   const [authMode, setAuthMode] = useState('login');
@@ -255,10 +257,24 @@ export default function AuthPage() {
     }
   };
 
-  // Submit Login — Responsif & Cepat (Tanpa Delay Buatan)
+  // Submit Login — Responsif & Cepat (Baca langsung nilai DOM agar tahan browser autofill)
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
     if (isLockedOut) return;
+
+    const domEmail = emailInputRef.current?.value ?? '';
+    const domPassword = passwordInputRef.current?.value ?? '';
+    const submittedEmail = (domEmail || loginForm.email || '').trim();
+    const submittedPassword = domPassword || loginForm.password || '';
+
+    if (submittedEmail !== loginForm.email || submittedPassword !== loginForm.password) {
+      setLoginForm({ email: submittedEmail, password: submittedPassword });
+    }
+
+    if (!submittedEmail || !submittedPassword) {
+      setErrorMessage('Email dan kata sandi wajib diisi.');
+      return;
+    }
 
     setErrorMessage(null);
     setIsAccountInactive(false);
@@ -266,7 +282,7 @@ export default function AuthPage() {
     setLoading(true);
 
     try {
-      const result = await login(loginForm.email, loginForm.password);
+      const result = await login(submittedEmail, submittedPassword);
       if (result?.mfaRequired) {
         setMfaChallenge(result);
         setTwoFactorCode('');
@@ -299,6 +315,8 @@ export default function AuthPage() {
         setIsLockedOut(true);
         setLockoutRemainingSeconds(Math.max(1, Math.ceil((untilMs - Date.now()) / 1000)));
         setErrorMessage(err.message || 'Terlalu banyak percobaan login gagal. Akses dikunci sementara demi keamanan.');
+      } else if (!err.status || err.status >= 500) {
+        setErrorMessage('Server sedang menyinkronkan koneksi. Silakan klik Masuk ke Portal sekali lagi.');
       } else {
         const serverRemaining = err.details?.remainingAttempts;
         let newAttempts;
@@ -739,7 +757,7 @@ export default function AuthPage() {
 
 
                   {/* Generic Error Notification */}
-                  {errorMessage && !isLockedOut && (
+                  {errorMessage && !isLockedOut && authMode === 'login' && (
                     <div className="mb-2 p-2.5 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2 animate-in fade-in duration-300">
                       <ShieldAlert className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
                       <p className="flex-1 text-xs text-red-700 font-semibold text-left">{errorMessage}</p>
@@ -863,10 +881,10 @@ export default function AuthPage() {
                       </div>
                     </form>
                   ) : (
-                    <form onSubmit={handleLoginSubmit} autoComplete="off" className="space-y-3.5 sm:space-y-4">
+                    <form onSubmit={handleLoginSubmit} autoComplete="on" className="space-y-3.5 sm:space-y-4">
                       {/* Email Column */}
                       <div>
-                        <label className="block text-[10px] sm:text-[11px] font-bold text-slate-700 mb-1 uppercase tracking-wider">
+                        <label htmlFor="login-email" className="block text-[10px] sm:text-[11px] font-bold text-slate-700 mb-1 uppercase tracking-wider">
                           Alamat Email / Username
                         </label>
                         <div className={`relative group w-full border rounded-xl transition-all shadow-xs ${
@@ -878,12 +896,16 @@ export default function AuthPage() {
                             isLockedOut ? 'text-slate-400' : 'text-slate-400 group-focus-within:text-red-600'
                           }`} />
                           <input
+                            ref={emailInputRef}
+                            id="login-email"
+                            name="email"
                             type="text"
                             inputMode="email"
+                            autoComplete="username"
                             required
                             disabled={loading || isLockedOut}
                             value={loginForm.email}
-                            onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
+                            onChange={(e) => setLoginForm((prev) => ({ ...prev, email: e.target.value }))}
                             placeholder="admin@digitech.co.id atau admin"
                             className="w-full pl-10 sm:pl-11 pr-3.5 py-2 sm:py-3 text-xs sm:text-sm bg-transparent border-0 outline-none font-semibold text-slate-900 transition-all placeholder:text-slate-400 placeholder:font-normal disabled:cursor-not-allowed"
                           />
@@ -892,7 +914,7 @@ export default function AuthPage() {
 
                       {/* Password Column */}
                       <div>
-                        <label className="block text-[10px] sm:text-[11px] font-bold text-slate-700 mb-1 uppercase tracking-wider">
+                        <label htmlFor="login-password" className="block text-[10px] sm:text-[11px] font-bold text-slate-700 mb-1 uppercase tracking-wider">
                           Kata Sandi
                         </label>
                         <div className={`relative group w-full border rounded-xl transition-all shadow-xs ${
@@ -904,11 +926,15 @@ export default function AuthPage() {
                             isLockedOut ? 'text-slate-400' : 'text-slate-400 group-focus-within:text-red-600'
                           }`} />
                           <input
+                            ref={passwordInputRef}
+                            id="login-password"
+                            name="password"
                             type={showPassword ? 'text' : 'password'}
+                            autoComplete="current-password"
                             required
                             disabled={loading || isLockedOut}
                             value={loginForm.password}
-                            onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
+                            onChange={(e) => setLoginForm((prev) => ({ ...prev, password: e.target.value }))}
                             placeholder="Masukkan kata sandi akun"
                             className="w-full pl-10 sm:pl-11 pr-11 py-2 sm:py-3 text-xs sm:text-sm bg-transparent border-0 outline-none font-semibold text-slate-900 transition-all placeholder:text-slate-400 placeholder:font-normal disabled:cursor-not-allowed"
                           />
@@ -1026,7 +1052,7 @@ export default function AuthPage() {
                   </div>
 
                   {/* Generic Error Notification */}
-                  {errorMessage && (
+                  {errorMessage && authMode === 'register' && (
                     <div className="mb-1.5 p-2 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2">
                       <ShieldAlert className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
                       <p className="text-xs text-red-700 font-semibold">{errorMessage}</p>

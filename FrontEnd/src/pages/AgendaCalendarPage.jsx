@@ -11,15 +11,7 @@ export default function AgendaCalendarPage() {
       {/* ── Top Header Banner ── */}
       <div className="bg-white rounded-3xl px-4 py-3.5 sm:px-6 sm:py-4 border border-slate-200/90 shadow-[0_12px_36px_rgba(220,38,38,0.04),0_2px_12px_rgba(0,0,0,0.03)] flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200 uppercase">
-              Operasional Lapangan &amp; Site
-            </span>
-            <span className="text-[10px] font-bold text-slate-500">
-              Role: {role || 'User'}
-            </span>
-          </div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mt-0.5">
+          <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
             Agenda &amp; Kalender Operasional Site
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">

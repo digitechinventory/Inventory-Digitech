@@ -31,8 +31,7 @@ import { calculateHaversineDistance } from '../utils/geo.js';
 import ProjectWorkspaceBanner, {
   useProjectWorkspace,
   LockedProjectScreen,
-  resolveRecordProjectId,
-  getProjectBadgeClasses
+  resolveRecordProjectId
 } from '../components/common/ProjectWorkspaceBanner.jsx';
 
 // Fix Leaflet marker icons with clean CDN links
@@ -349,14 +348,6 @@ export default function AssetTrackingPage() {
       {/* ── 1. Page Header ── */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 mb-1">
-            <span className={`text-[10px] font-mono font-extrabold px-2.5 py-0.5 rounded-md border ${getProjectBadgeClasses(selectedProjectId)}`}>
-              PROJECT &bull; {activeProject.code}
-            </span>
-            <span className="text-[11px] text-slate-400 font-mono">
-              {activeProject.site_location}
-            </span>
-          </div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
             <Compass className="w-6 h-6 text-red-600" />
             Asset Tracking &amp; Wilayah Operasional — {activeProject.code}

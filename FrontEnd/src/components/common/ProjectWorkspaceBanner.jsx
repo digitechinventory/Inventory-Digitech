@@ -433,9 +433,6 @@ export function LockedProjectScreen({
         </div>
 
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-100 text-red-700 text-xs font-mono font-bold uppercase tracking-wider">
-            <ShieldAlert className="w-3.5 h-3.5" /> Akses Project Dibatasi
-          </div>
           <h2 className="text-xl md:text-2xl font-black text-slate-900 tracking-tight">
             {moduleName} — Project {activeProject?.code} Terkunci
           </h2>

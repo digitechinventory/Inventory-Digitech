@@ -124,7 +124,7 @@ function AppRoutes() {
         <Route
           path="mr"
           element={
-            <RoleRoute allowedRoles={['User', 'Admin']}>
+            <RoleRoute allowedRoles={['User', 'Admin', 'Superadmin']}>
               <MaterialRequestPage />
             </RoleRoute>
           }
@@ -160,7 +160,7 @@ function AppRoutes() {
         <Route
           path="tools"
           element={
-            <RoleRoute allowedRoles={['User', 'Admin']}>
+            <RoleRoute allowedRoles={['User', 'Admin', 'Superadmin']}>
               <ToolLoansPage />
             </RoleRoute>
           }

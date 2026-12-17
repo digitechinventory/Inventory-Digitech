@@ -46,8 +46,7 @@ import ProjectWorkspaceBanner, {
   useProjectWorkspace,
   LockedProjectScreen,
   resolveRecordProjectId,
-  getProjectCodeById,
-  getProjectBadgeClasses
+  getProjectCodeById
 } from '../components/common/ProjectWorkspaceBanner.jsx';
 
 export default function ReportsPage() {
@@ -660,18 +659,7 @@ export default function ReportsPage() {
       {/* ── Top Header Banner ── */}
       <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/90 shadow-[0_12px_36px_rgba(220,38,38,0.04),0_2px_12px_rgba(0,0,0,0.03)] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className={`text-[10px] font-mono font-extrabold px-2.5 py-0.5 rounded-md border ${getProjectBadgeClasses(selectedProjectId)}`}>
-              PROJECT &bull; {activeProject.code}
-            </span>
-            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200 uppercase">
-              Modul Laporan &amp; Audit Resmi
-            </span>
-            <span className="text-[10px] font-bold text-slate-500">
-              Peran: {role || 'Admin'}
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mt-1">
+          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
             Laporan Logistik &amp; Dokumen Resmi — {activeProject.code}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">

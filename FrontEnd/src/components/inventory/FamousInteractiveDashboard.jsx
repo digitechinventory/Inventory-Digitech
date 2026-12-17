@@ -1137,12 +1137,15 @@ export default function FamousInteractiveDashboard({ onOpenDocuments, onOpenMos 
                     </td>
                   </tr>
                 ) : (
-                  fleetUnits.map((unit) => {
-                    const isOptimal = unit.compliance_pct === 100;
+                  fleetUnits.map((unit, idx) => {
+                    const installedCount = typeof unit.installed_count === 'number'
+                      ? unit.installed_count
+                      : Object.values(unit.sensors || {}).filter((s) => s?.status === 'Terinstall').length;
+                    const isOptimal = unit.compliance_pct === 100 || installedCount === 8;
                     const hasDamage = unit.damaged_count > 0;
 
                     return (
-                      <tr key={unit.unit_number} className="hover:bg-slate-50/80 transition-colors">
+                      <tr key={`${unit.unit_number || unit.id || 'unit'}-${idx}`} className="hover:bg-slate-50/80 transition-colors">
                         <td className="px-4 py-3">
                           <div className="font-black text-slate-900 font-mono text-sm">{unit.unit_number}</div>
                           <div className="text-[10px] text-slate-400 font-mono">Haul Truck Hauling</div>
@@ -1188,12 +1191,12 @@ export default function FamousInteractiveDashboard({ onOpenDocuments, onOpenMos 
                           ) : hasDamage ? (
                             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 font-bold text-[10px] border border-rose-200">
                               <AlertTriangle className="w-3 h-3 text-rose-600" />
-                              Perbaikan ({unit.installed_count}/8)
+                              Perbaikan ({installedCount}/8)
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 font-bold text-[10px] border border-amber-200">
                               <Clock className="w-3 h-3 text-amber-600" />
-                              Parsial ({unit.installed_count}/8)
+                              Parsial ({installedCount}/8)
                             </span>
                           )}
                         </td>
@@ -1354,7 +1357,7 @@ export default function FamousInteractiveDashboard({ onOpenDocuments, onOpenMos 
                     </td>
                   </tr>
                 ) : (
-                  hardwareItems.map((item) => {
+                  hardwareItems.map((item, idx) => {
                     const isInstalled = item.status === 'Terinstall';
                     const isPindahan = item.status === 'Pindahan' || item.is_pindahan || (item.transferred_from && item.transferred_from !== '-');
                     const isRusak = item.status && item.status.toLowerCase().includes('rusak');
@@ -1397,7 +1400,7 @@ export default function FamousInteractiveDashboard({ onOpenDocuments, onOpenMos 
 
                     return (
                       <tr
-                        key={item.id}
+                        key={`${item.id || item.serial_number || 'hw'}-${idx}`}
                         onClick={() => setSelectedAssetDetail(item)}
                         className="hover:bg-red-50/40 transition-colors cursor-pointer group"
                       >

@@ -68,6 +68,16 @@ export default function IncomingStockQRModal({
 
   // Canvas ref for progressive laser scanline drawing
   const canvasRef = useRef(null);
+
+  // Close modal with Escape key
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
   const animFrameRef = useRef(null);
 
   // Synchronize form when modal opens or initialItem changes

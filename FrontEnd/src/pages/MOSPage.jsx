@@ -157,15 +157,7 @@ export default function MOSPage() {
       {/* ── Page Header ── */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white px-5 py-3.5 sm:px-6 sm:py-4 rounded-2xl border border-slate-200/90 shadow-2xs">
         <div className="flex-1 min-w-0 pr-0 lg:pr-4">
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold text-red-700 bg-red-50 border border-red-200 px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-              SISTEM APPROVAL &amp; OTORISASI DOKUMEN
-            </span>
-            <span className="text-[10px] font-bold text-slate-500 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full">
-              Portrait / Landscape Dinamis
-            </span>
-          </div>
-          <h1 className="text-lg sm:text-xl font-black text-slate-900 mt-1">
+          <h1 className="text-lg sm:text-xl font-black text-slate-900">
             Waiting List &amp; Approval Dokumen
           </h1>
           <p className="text-xs text-slate-500 mt-0.5 max-w-2xl">

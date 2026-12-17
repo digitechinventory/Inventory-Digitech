@@ -251,9 +251,6 @@ export default function MaterialRequestPage() {
       {/* ── Top Header & Tab Controls ── */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5 bg-white p-4 sm:p-5 rounded-2xl border border-red-100 shadow-xs">
         <div className="min-w-0">
-          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-red-50 border border-red-200 text-red-700 text-[10px] font-bold uppercase tracking-wider mb-1.5">
-            Otorisasi Usign &bull; Waiting List MR
-          </div>
           <h1 className="text-lg sm:text-2xl font-black text-slate-900 tracking-tight leading-snug">
             Surat Permintaan Material (MR)
           </h1>

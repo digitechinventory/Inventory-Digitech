@@ -156,7 +156,19 @@ export function AuthProvider({ children }) {
   const login = useCallback(async (email, password) => {
     setLoading(true);
     try {
-      const res = await axios.post('/api/auth/login', { email, password });
+      let res;
+      try {
+        res = await axios.post('/api/auth/login', { email, password });
+      } catch (firstErr) {
+        const status = firstErr.response?.status;
+        const isTransientProxyErr = !firstErr.response || (status >= 500 && status <= 504);
+        if (isTransientProxyErr) {
+          await new Promise((resolve) => setTimeout(resolve, 400));
+          res = await axios.post('/api/auth/login', { email, password });
+        } else {
+          throw firstErr;
+        }
+      }
       const payload = res.data?.data || res.data;
       if (payload?.mfaRequired) {
         return payload;
@@ -267,6 +279,7 @@ export function AuthProvider({ children }) {
       setSession(null);
       localStorage.removeItem('ims_user');
       localStorage.removeItem('ims_session');
+      localStorage.removeItem('token');
     }
   }, []);
 

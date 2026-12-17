@@ -236,7 +236,7 @@ router.patch('/ledger/:id', requireAuth, superadminOnly, async (req, res, next) 
 });
 
 // GET /api/inventory/mr — Daftar Riwayat Material Request (Khusus User & Admin, bukan Buku Besar penuh)
-router.get('/mr', requireAuth, requireRole('User', 'Admin'), async (req, res, next) => {
+router.get('/mr', requireAuth, requireRole('User', 'Admin', 'Superadmin'), async (req, res, next) => {
   try {
     const isUserRole = (req.user?.role || '').toLowerCase() === 'user';
     const actorName = req.user?.full_name || req.user?.name || req.user?.email || '';
@@ -268,7 +268,7 @@ router.get('/mr', requireAuth, requireRole('User', 'Admin'), async (req, res, ne
 });
 
 // POST /api/inventory/mr — Material Request submission (User & Admin Operasional)
-router.post('/mr', requireAuth, requireRole('User', 'Admin'), async (req, res, next) => {
+router.post('/mr', requireAuth, requireRole('User', 'Admin', 'Superadmin'), async (req, res, next) => {
   try {
     const { item_name, sku, qty, rack, purpose } = req.body;
     if (!item_name || !qty) {
