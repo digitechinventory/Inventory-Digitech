@@ -943,4 +943,59 @@ router.put('/:id/reject', requireAuth, adminOnly, async (req, res, next) => {
   }
 });
 
+// DELETE /api/mos/:id — Delete document from waiting list / archive
+router.delete('/:id', requireAuth, async (req, res, next) => {
+  try {
+    const docId = req.params.id;
+    let doc = FALLBACK_MOS.find(d => String(d.id) === String(docId));
+    if (!doc) {
+      const { data } = await supabase
+        .from('mos_documents')
+        .select('*')
+        .eq('id', docId)
+        .maybeSingle();
+      if (data) doc = normalizeMosDoc(data);
+    }
+
+    if (!doc) {
+      throw new AppError('Dokumen tidak ditemukan.', 404, 'RESOURCE_NOT_FOUND');
+    }
+
+    const userRole = (req.user?.role || '').toLowerCase();
+    const isAdminOrSuperadmin = userRole === 'admin' || userRole === 'superadmin';
+    const isCreator =
+      (doc.created_by && String(doc.created_by) === String(req.user?.id)) ||
+      (doc.requester_email && req.user?.email && doc.requester_email.toLowerCase() === req.user.email.toLowerCase()) ||
+      (doc.sender_name && req.user?.full_name && doc.sender_name.toLowerCase() === req.user.full_name.toLowerCase());
+
+    if (!isAdminOrSuperadmin) {
+      if (!isCreator) {
+        throw new AppError('Anda tidak memiliki izin untuk menghapus dokumen ini.', 403, 'FORBIDDEN');
+      }
+      if (doc.status === 'completed' || doc.status === 'waiting_admin' || doc.status === 'waiting_superadmin') {
+        throw new AppError('Dokumen yang sudah masuk tahap verifikasi atau disetujui hanya dapat dihapus oleh Admin/Superadmin.', 403, 'FORBIDDEN');
+      }
+    }
+
+    const fallbackIdx = FALLBACK_MOS.findIndex(d => String(d.id) === String(docId));
+    if (fallbackIdx !== -1) {
+      FALLBACK_MOS.splice(fallbackIdx, 1);
+    }
+
+    const { error: delErr } = await supabase
+      .from('mos_documents')
+      .delete()
+      .eq('id', docId);
+
+    if (delErr) {
+      console.warn('[MOS] Supabase delete error:', delErr.message);
+      throw new AppError('Gagal menghapus dokumen dari database.', 500, 'DATABASE_ERROR');
+    }
+
+    return sendSuccess(res, { id: docId, doc_number: doc.doc_number }, `Dokumen ${doc.doc_number || docId} berhasil dihapus.`);
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default router;

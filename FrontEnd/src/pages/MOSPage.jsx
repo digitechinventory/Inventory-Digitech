@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import api from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useToast } from '../context/ToastContext.jsx';
 import DocumentWaitingList from '../components/common/DocumentWaitingList.jsx';
 import InteractiveDocumentSheet from '../components/common/InteractiveDocumentSheet.jsx';
 import SignatureUploadExtractorModal from '../components/common/SignatureUploadExtractorModal.jsx';
@@ -35,6 +36,7 @@ import DocumentUploadModal from '../components/common/DocumentUploadModal.jsx';
 
 export default function MOSPage() {
   const { user, role } = useAuth();
+  const { addToast } = useToast();
   const [searchParams] = useSearchParams();
   const projectParam = searchParams.get('project');
   const actionParam = searchParams.get('action');
@@ -148,6 +150,22 @@ export default function MOSPage() {
     setIsUploadModalOpen(true);
   };
 
+  // Delete a document from waiting list / archive
+  const handleDeleteDocument = async (doc) => {
+    if (!doc?.id) return;
+    try {
+      await api.delete(`/mos/${doc.id}`);
+      if (selectedDocument?.id === doc.id) {
+        setSelectedDocument(null);
+      }
+      await refetch();
+      addToast(`Dokumen ${doc.doc_number || doc.title || ''} berhasil dihapus.`, 'success');
+    } catch (err) {
+      addToast(err.response?.data?.error?.message || err.message || 'Gagal menghapus dokumen.', 'error');
+      throw err;
+    }
+  };
+
   // Count pending items for waiting list badge
   const pendingCount = documents.filter(d => d.status !== 'completed').length;
 
@@ -220,6 +238,7 @@ export default function MOSPage() {
           }}
           onOpenSignatureModal={() => setIsSignatureModalOpen(true)}
           onEditDocument={handleEditDocument}
+          onDeleteDocument={handleDeleteDocument}
         />
       )}
 

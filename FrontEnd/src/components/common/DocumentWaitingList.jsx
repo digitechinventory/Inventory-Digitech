@@ -18,6 +18,7 @@ import {
   UserCheck,
   RotateCcw,
   Edit3,
+  Trash2,
   ArrowRight
 } from 'lucide-react';
 import ParallelogramCard from './ParallelogramCard.jsx';
@@ -37,11 +38,14 @@ export default function DocumentWaitingList({
   onOpenUploadModal,
   onOpenSignatureModal,
   onEditDocument,
+  onDeleteDocument,
   userSignature
 }) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL'); // 'ALL' | 'my_pending' | 'waiting_admin' | 'waiting_superadmin' | 'completed'
   const [typeFilter, setTypeFilter] = useState('ALL'); // 'ALL' | 'MOS' | 'MDT' | 'MRP' | 'CUSTOM'
+  const [deleteConfirmDoc, setDeleteConfirmDoc] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const currentRole = (currentUser?.role || 'User').toLowerCase();
 
   // Filter documents
@@ -419,6 +423,25 @@ export default function DocumentWaitingList({
                       </button>
                     )}
 
+                    {/* Delete Document Button */}
+                    {onDeleteDocument &&
+                      (currentRole === 'admin' ||
+                        currentRole === 'superadmin' ||
+                        (!doc.status || ['draft', 'waiting_user', 'waiting_sign'].includes(doc.status))) && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDeleteConfirmDoc(doc);
+                        }}
+                        className="flex items-center gap-1.5 px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                        title="Hapus Dokumen"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Hapus</span>
+                      </button>
+                    )}
+
                     {/* Stamped signatures pill count */}
                     <div className="text-left sm:text-right">
                       <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
@@ -459,6 +482,60 @@ export default function DocumentWaitingList({
           })
         )}
       </div>
+
+      {/* ── Delete Confirmation Modal ── */}
+      {deleteConfirmDoc && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-150"
+          onClick={() => !isDeleting && setDeleteConfirmDoc(null)}
+        >
+          <div
+            className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-5 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-sm font-black text-slate-900">Hapus Dokumen?</h3>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Anda yakin ingin menghapus dokumen <strong className="font-mono text-red-700">{deleteConfirmDoc.doc_number}</strong> ({deleteConfirmDoc.title})? Tindakan ini tidak dapat dibatalkan.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setDeleteConfirmDoc(null)}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={async () => {
+                  setIsDeleting(true);
+                  try {
+                    await onDeleteDocument(deleteConfirmDoc);
+                    setDeleteConfirmDoc(null);
+                  } catch {
+                    // toast handled by parent
+                  } finally {
+                    setIsDeleting(false);
+                  }
+                }}
+                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-sm cursor-pointer disabled:opacity-60"
+              >
+                {isDeleting ? 'Menghapus...' : 'Ya, Hapus Dokumen'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );
