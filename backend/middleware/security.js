@@ -205,11 +205,11 @@ export function bruteForceProtection(req, res, next) {
 // ─── 5. XSS & SQL INJECTION DETECTION ─────────────────────────────────────
 const DANGEROUS_PATTERNS = [
   /(\bSELECT\b.*\bFROM\b|\bINSERT\b.*\bINTO\b|\bDELETE\b.*\bFROM\b|\bDROP\b.*\bTABLE\b|\bUNION\b.*\bSELECT\b)/i,
-  /('|(--|#|\/\*).*(\bOR\b|\bAND\b).*\b(=|LIKE)\b)/i,
+  /('(?:\s*(?:\bOR\b|\bAND\b)\s+[\w'"]+\s*(?:=|LIKE)|.*;\s*(?:DROP|DELETE|INSERT|UPDATE)\b)|(?:--|\/\*)\s*(?:\bOR\b|\bAND\b)\s+[\w'"]+\s*(?:=|LIKE))/i,
   /<script[\s\S]*?>[\s\S]*?<\/script>/i,
   /javascript:/i,
   /\.\.(\/|\\)/,
-  /[;&|`$].*(?:rm|del|format|shutdown|wget|curl|bash|sh\s|cmd|powershell)/i,
+  /(?:[;|`]|\$\()\s*(?:rm\s+-|del\s+\/|format\s+[a-z]:|shutdown\b|wget\s+https?:|curl\s+https?:|bash\s+-c|sh\s+-c|cmd\s+\/|powershell\b)/i,
 ];
 
 export function xssInjectionGuard(req, res, next) {
